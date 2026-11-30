@@ -1,0 +1,4 @@
+# Keep uv artifacts inside the project so nothing is installed system-wide.
+# The Python install dir has no config key in uv; scripts/uv.ps1 sets UV_PYTHON_INSTALL_DIR.
+cache-dir = ".tools/uv-cache"
+python-preference = "only-managed"

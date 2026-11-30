@@ -1,0 +1,11 @@
+# Project-local toolchain (uv, managed Python, caches) and virtualenv
+.tools/
+.venv/
+# Local configuration may hold machine-specific values
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
