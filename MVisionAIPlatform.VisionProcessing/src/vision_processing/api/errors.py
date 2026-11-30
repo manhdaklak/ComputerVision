@@ -19,6 +19,7 @@ from vision_processing.errors import (
     ConfigurationError,
     EngineError,
     ImageError,
+    ImageTooLargeError,
     InputValidationError,
     ModelError,
     OperationError,
@@ -32,6 +33,7 @@ SERVER_ERROR_DETAIL = "The request could not be processed."
 STATUS_BY_ERROR: dict[type[EngineError], HTTPStatus] = {
     InputValidationError: HTTPStatus.UNPROCESSABLE_CONTENT,
     ImageError: HTTPStatus.UNPROCESSABLE_CONTENT,
+    ImageTooLargeError: HTTPStatus.CONTENT_TOO_LARGE,
     OperationError: HTTPStatus.INTERNAL_SERVER_ERROR,
     ModelError: HTTPStatus.SERVICE_UNAVAILABLE,
     ConfigurationError: HTTPStatus.INTERNAL_SERVER_ERROR,

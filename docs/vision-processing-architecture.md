@@ -324,6 +324,17 @@ Mỗi milestone kết thúc khi test pass và có báo cáo. Làm tuần tự t�
 - **Scope:** `imaging/` (decode từ bytes, giới hạn size/pixel, `ImageFrame` + metadata, ma trận transform). Operations: crop/ROI, resize, rotate, perspective, color convert, blur, denoise, sharpen, CLAHE, threshold (global/Otsu/adaptive), morphology. Registry + Params pydantic.
 - **Tests:** decode ảnh hợp lệ/hỏng/quá lớn; mỗi op kiểm tra kích thước output và giá trị pixel trên ảnh tổng hợp; round-trip ma trận tọa độ (crop + resize + rotate → map ngược sai số < 1px).
 - **Acceptance:** dùng các op từ Python được, không cần API.
+- **Trạng thái (2026-11-30):** đã làm xong, 119 test pass. Có các điểm khác so với kế hoạch:
+  - Thêm `pillow`, chỉ dùng để đọc header (định dạng, kích thước) và chặn ảnh quá lớn trước khi decode. Phần decode vẫn do OpenCV làm.
+  - ROI hiện chính là `image.crop`. Kiểu "xử lý trong ROI nhưng giữ nguyên ảnh đầy đủ" thuộc phạm vi pipeline (M2).
+  - `background removal` và `flat-field` (khử chiếu sáng không đều) chuyển sang M3, làm cùng counting. `image calibration` (pixel → mm) để dành cho measurement, sau MVP.
+  - Mỗi ImageFrame mang theo ma trận 3×3 từ ảnh gốc, nên M2 không cần context riêng để theo dõi toạ độ.
+  - Sau review: giới hạn kích thước ảnh đầu ra (resize/rotate/perspective, mặc định 50 MP); params từ chối NaN/inf; nearest resize dùng `INTER_NEAREST_EXACT` để khớp toạ độ; transform của frame được copy và đặt read-only; blur/sharpen/morph chỉ nhận gray/BGR.
+- **Việc M2 phải làm (từ review M1):**
+  - Pipeline lưu **version cố định** của operation (`registry.get()` mặc định lấy bản mới nhất, nên không tái lập được kết quả).
+  - Thêm **kiểu port** tối thiểu (`image`, `mask`…) để validate cách nối các step trước khi chạy; `execute` kiểm tra output trả đúng key đã khai báo.
+  - Truyền giới hạn pixel từ `Settings` vào context, thay cho hằng `MAX_OUTPUT_PIXELS`.
+  - Contract ghi rõ: toạ độ gốc là toạ độ **sau khi áp EXIF orientation**.
 
 ### M2 — Pipeline + API contract (MVP 4, 5, 6 phần nền)
 - **Scope:** `pipeline/` (load YAML/inline, validate slot, runner, timing, deadline), `results.py`, `POST /v1/process`, `GET /v1/operations`, `GET /v1/pipelines`, middleware correlation id, semaphore.

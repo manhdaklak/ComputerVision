@@ -29,6 +29,12 @@ class ImageError(EngineError):
     code = "IMAGE_INVALID"
 
 
+class ImageTooLargeError(ImageError):
+    """The image exceeds the configured byte or pixel limits."""
+
+    code = "IMAGE_TOO_LARGE"
+
+
 class OperationError(EngineError):
     """A processing operation failed while running."""
 

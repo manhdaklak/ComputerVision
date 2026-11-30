@@ -8,6 +8,7 @@ from vision_processing.errors import (
     ConfigurationError,
     EngineError,
     ImageError,
+    ImageTooLargeError,
     InputValidationError,
     ModelError,
     OperationError,
@@ -27,6 +28,7 @@ def error_client(app: FastAPI) -> TestClient:
         errors: dict[str, EngineError] = {
             "input": InputValidationError("bad request", details={"field": "pipeline"}),
             "image": ImageError("cannot decode"),
+            "too_large": ImageTooLargeError("too many pixels"),
             "operation": OperationError("threshold failed"),
             "model": ModelError("model missing"),
             "config": ConfigurationError("config broken"),
@@ -51,6 +53,7 @@ def error_client(app: FastAPI) -> TestClient:
     [
         ("input", 422, "REQUEST_INVALID"),
         ("image", 422, "IMAGE_INVALID"),
+        ("too_large", 413, "IMAGE_TOO_LARGE"),
         ("operation", 500, "OPERATION_FAILED"),
         ("model", 503, "MODEL_UNAVAILABLE"),
         ("config", 500, "CONFIGURATION_INVALID"),
