@@ -33,7 +33,7 @@ from vision_processing.imaging.frame import ColorSpace, ImageFrame
 from vision_processing.objects import ObjectSet
 from vision_processing.operations.base import PortKind
 from vision_processing.operations.preprocess import convert_color
-from vision_processing.operations.registry import OperationRegistry
+from vision_processing.operations.registry import OperationRegistry, default_registry
 from vision_processing.pipeline import (
     CompiledPipeline,
     PipelineCatalog,
@@ -41,6 +41,7 @@ from vision_processing.pipeline import (
     compile_pipeline,
     run_pipeline,
 )
+from vision_processing.settings import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -191,6 +192,20 @@ class ProcessingService:
                     ),
                 },
             )
+
+
+def build_service(settings: Settings) -> ProcessingService:
+    """Wire the service from settings; invalid pipeline files raise ConfigurationError."""
+    registry = default_registry()
+    return ProcessingService(
+        registry=registry,
+        catalog=PipelineCatalog.load(settings.pipelines_dir, registry),
+        limits=ImageLimits(
+            max_bytes=settings.max_image_bytes, max_pixels=settings.max_image_pixels
+        ),
+        timeout_seconds=settings.processing_timeout_seconds,
+        allow_inline_pipelines=settings.allow_inline_pipelines,
+    )
 
 
 def _collect_objects(

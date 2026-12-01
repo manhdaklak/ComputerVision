@@ -49,6 +49,29 @@ curl.exe -F "image=@parts.png" -F 'request={"pipeline_id":"binarize-otsu","optio
 
 Pipeline là chuỗi step tuyến tính dùng chung các slot có tên. Mỗi port mặc định đọc và ghi vào slot cùng tên (`image`); khai báo `inputs`/`outputs` để giữ ảnh trung gian, ví dụ lưu mask vào slot `mask` mà vẫn giữ ảnh gốc. Engine kiểm tra cách nối các step và params trước khi decode ảnh. File YAML trong catalog phải ghim version (`op: image.crop@1`); file nào sai thì server không khởi động.
 
+## Đánh giá pipeline (M4)
+
+So sánh các pipeline trên bộ ảnh có nhãn, đi qua cùng `ProcessingService` mà API dùng:
+
+```powershell
+./scripts/uv.ps1 run vision-benchmark --dataset data/trays --pipeline count-parts --pipeline binarize-otsu --output reports/trays.json
+```
+
+Thư mục dataset gồm các ảnh và một file `labels.json`:
+
+```json
+{"images": [
+  {"file": "tray_001.png", "count": 12},
+  {"file": "tray_002.png", "objects": [{"label": "part", "bbox": [10, 20, 30, 30]}]}
+]}
+```
+
+- `count`: số vật thật trong ảnh. Nếu bỏ trống thì lấy số phần tử của `objects`.
+- `bbox`: `[x, y, w, h]`, toạ độ pixel ảnh gốc. Có `bbox` thì báo cáo tính thêm precision/recall/F1 theo ngưỡng IoU (`--iou`, mặc định 0.5).
+- Báo cáo gồm MAE, bias (âm là đếm thiếu), tỉ lệ đếm đúng chính xác, MAPE, latency p50/p95 và kết quả từng ảnh. Lần chạy đầu được làm nóng và không tính giờ.
+- Ảnh lỗi được ghi lại kèm mã lỗi thay vì làm dừng cả lượt chạy. Pipeline không có bước đếm được ghi mã `NO_COUNT`.
+- Có `--overrides '{"count": {"min_area": 300}}'` để thử nhanh params mà không phải sửa YAML.
+
 ## Thư viện xử lý (M1)
 
 Lõi dùng được trực tiếp từ Python, không cần HTTP:

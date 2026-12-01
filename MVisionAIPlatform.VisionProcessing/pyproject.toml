@@ -18,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 vision-processing = "vision_processing.__main__:main"
+vision-benchmark = "vision_processing.evaluation.benchmark:main"
 
 [dependency-groups]
 dev = [
