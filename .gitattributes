@@ -1,0 +1,2 @@
+# Shell scripts run on Linux (Kaggle/CI): keep LF endings even with core.autocrlf
+*.sh text eol=lf
