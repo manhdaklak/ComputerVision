@@ -41,6 +41,13 @@ class InputSpec(BaseModel):
     std: tuple[float, float, float] = (1.0, 1.0, 1.0)
 
 
+class DetrOutputNames(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    boxes: str
+    logits: str
+
+
 class ModelSpec(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -55,7 +62,16 @@ class ModelSpec(BaseModel):
     )
     input: InputSpec
     output_format: OutputFormat
-    labels: list[str] = Field(min_length=1)
+    outputs: DetrOutputNames | None = Field(
+        default=None,
+        description="DETR output tensor names; required when shapes cannot tell boxes from "
+        "logits (e.g. exactly 4 labels).",
+    )
+    labels: list[str] = Field(
+        min_length=1,
+        description="One per class channel of the model, in order. RF-DETR-style models may "
+        "have an extra background/no-object channel, which needs a label too.",
+    )
 
     @property
     def key(self) -> str:

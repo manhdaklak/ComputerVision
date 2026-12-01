@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from vision_processing.errors import ConfigurationError, InputValidationError
+from vision_processing.errors import ConfigurationError, EngineError, InputValidationError
 from vision_processing.runtime.model_spec import ModelSpec
 from vision_processing.runtime.onnx_model import OnnxModel
 
@@ -20,7 +20,10 @@ class ModelStore:
         self._specs = dict(specs)
         self._providers = tuple(providers)
         self._models: dict[str, OnnxModel] = {}
-        self._lock = threading.Lock()
+        # A broken model stays broken until restart; re-hashing it per request would only
+        # add load.
+        self._failures: dict[str, EngineError] = {}
+        self._locks = {model_id: threading.Lock() for model_id in self._specs}
 
     @classmethod
     def load(cls, directory: Path, providers: Sequence[str]) -> "ModelStore":
@@ -50,11 +53,19 @@ class ModelStore:
         if model is not None:
             return model
         spec, file = self._entry(model_id)
-        with self._lock:  # one load per model even when requests race
+        with self._locks[model_id]:  # one load per model; other models load in parallel
             model = self._models.get(model_id)
-            if model is None:
+            if model is not None:
+                return model
+            failure = self._failures.get(model_id)
+            if failure is not None:
+                raise failure
+            try:
                 model = OnnxModel(spec, file, self._providers)
-                self._models[model_id] = model
+            except EngineError as exc:
+                self._failures[model_id] = exc
+                raise
+            self._models[model_id] = model
         return model
 
     def _entry(self, model_id: str) -> tuple[ModelSpec, Path]:

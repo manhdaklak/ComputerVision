@@ -9,7 +9,7 @@ import numpy as np
 from numpy.typing import NDArray
 from pydantic import Field
 
-from vision_processing.errors import ConfigurationError, ModelError
+from vision_processing.errors import ConfigurationError, InputValidationError
 from vision_processing.imaging.frame import ColorSpace, ImageFrame
 from vision_processing.objects import DetectedObject, ObjectSet, object_from_outline, reading_order
 from vision_processing.operations.base import (
@@ -75,29 +75,40 @@ def detect_onnx(
     spec = model.spec
     frame: ImageFrame = inputs["image"]
 
+    allowed = _class_ids(spec, params.classes)
     tensor, letterbox = _prepare(frame, spec.input)
-    found = _DECODERS[spec.output_format](model.run(tensor), spec, params)
+    found = _DECODERS[spec.output_format](model.run(tensor), spec, params, allowed)
 
-    wanted = set(params.classes) if params.classes else None
     objects: list[DetectedObject] = []
     for (x, y, w, h), score, class_id in zip(
         found.boxes, found.scores, found.class_ids, strict=True
     ):
         label = spec.labels[int(class_id)]
-        if wanted is not None and label not in wanted:
-            continue
         xs, ys = letterbox.to_frame(np.array([x, x + w]), np.array([y, y + h]))
+        xs, ys = xs.clip(0, frame.width), ys.clip(0, frame.height)
+        if xs[1] - xs[0] < 1 or ys[1] - ys[0] < 1:
+            continue  # box lies in the letterbox padding or outside the image
         corners = np.array(
             [(xs[0], ys[0]), (xs[1], ys[0]), (xs[1], ys[1]), (xs[0], ys[1])], dtype=np.float64
         )
-        corners[:, 0] = corners[:, 0].clip(0, frame.width)
-        corners[:, 1] = corners[:, 1].clip(0, frame.height)
         obj = object_from_outline(
             corners, frame, label=label, edges=True, attributes={"model": spec.key}
         )
         objects.append(replace(obj, confidence=round(float(score), 4)))
     label = ",".join(params.classes) if params.classes else ALL_LABELS
     return {"objects": ObjectSet(reading_order(objects), len(objects), "detect.onnx@1", label)}
+
+
+def _class_ids(spec: ModelSpec, classes: list[str] | None) -> set[int] | None:
+    if not classes:
+        return None
+    unknown = sorted(set(classes) - set(spec.labels))
+    if unknown:
+        raise InputValidationError(
+            f"Model {spec.key} has no classes {unknown}.",
+            details={"model": spec.key, "unknown_classes": unknown, "labels": spec.labels},
+        )
+    return {spec.labels.index(name) for name in classes}
 
 
 def _prepare(frame: ImageFrame, spec: InputSpec) -> tuple[NDArray[np.float32], _Letterbox]:
@@ -123,12 +134,15 @@ def _prepare(frame: ImageFrame, spec: InputSpec) -> tuple[NDArray[np.float32], _
 
 
 def _decode_yolo(
-    outputs: list[NDArray[np.float32]], spec: ModelSpec, params: DetectParams
+    outputs: dict[str, NDArray[np.float32]],
+    spec: ModelSpec,
+    params: DetectParams,
+    allowed: set[int] | None,
 ) -> _Detections:
-    raw = outputs[0]
+    raw = next(iter(outputs.values()))
     classes = len(spec.labels)
     if raw.ndim != 3 or raw.shape[1] != 4 + classes:
-        raise ModelError(
+        raise ConfigurationError(
             f"Model {spec.key} output {list(raw.shape)} is not YOLO-style "
             f"[1, {4 + classes}, N] for {classes} labels.",
             details={"model": spec.key},
@@ -138,6 +152,8 @@ def _decode_yolo(
     class_ids = class_scores.argmax(axis=1)
     scores = class_scores[np.arange(len(rows)), class_ids]
     keep = scores >= params.confidence
+    if allowed is not None:  # before NMS and the top-k cut, so other classes do not crowd out
+        keep &= np.isin(class_ids, list(allowed))
     cx, cy, w, h = rows[keep, :4].T
     boxes = np.stack([cx - w / 2, cy - h / 2, w, h], axis=1)
     scores, class_ids = scores[keep], class_ids[keep]
@@ -152,17 +168,16 @@ def _decode_yolo(
 
 
 def _decode_detr(
-    outputs: list[NDArray[np.float32]], spec: ModelSpec, params: DetectParams
+    outputs: dict[str, NDArray[np.float32]],
+    spec: ModelSpec,
+    params: DetectParams,
+    allowed: set[int] | None,
 ) -> _Detections:
-    boxes_out = next((o for o in outputs if o.ndim == 3 and o.shape[-1] == 4), None)
-    logits_out = next((o for o in outputs if o.ndim == 3 and o.shape[-1] == len(spec.labels)), None)
-    if boxes_out is None or logits_out is None or boxes_out.shape[1] != logits_out.shape[1]:
-        raise ModelError(
-            f"Model {spec.key} outputs {[list(o.shape) for o in outputs]} are not DETR-style "
-            f"boxes [1, N, 4] and logits [1, N, {len(spec.labels)}].",
-            details={"model": spec.key},
-        )
+    boxes_out, logits_out = _detr_tensors(outputs, spec)
     probabilities = 1 / (1 + np.exp(-logits_out[0]))
+    if allowed is not None:
+        blocked = [index for index in range(probabilities.shape[1]) if index not in allowed]
+        probabilities[:, blocked] = 0
     class_ids = probabilities.argmax(axis=1)
     scores = probabilities[np.arange(len(class_ids)), class_ids]
     order = np.argsort(-scores)
@@ -175,9 +190,52 @@ def _decode_detr(
     return _Detections(boxes, scores[order], class_ids[order])
 
 
-_DECODERS: dict[
-    OutputFormat, Callable[[list[NDArray[np.float32]], ModelSpec, DetectParams], _Detections]
-] = {OutputFormat.YOLO: _decode_yolo, OutputFormat.DETR: _decode_detr}
+def _detr_tensors(
+    outputs: dict[str, NDArray[np.float32]], spec: ModelSpec
+) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
+    """Boxes [1, N, 4] and logits [1, N, C], by configured name or unambiguous shape."""
+    classes = len(spec.labels)
+    if spec.outputs is not None:
+        missing = [n for n in (spec.outputs.boxes, spec.outputs.logits) if n not in outputs]
+        if missing:
+            raise ConfigurationError(
+                f"Model {spec.key} has no outputs {missing}; it has {list(outputs)}.",
+                details={"model": spec.key},
+            )
+        boxes, logits = outputs[spec.outputs.boxes], outputs[spec.outputs.logits]
+    else:
+        box_names = [n for n, o in outputs.items() if o.ndim == 3 and o.shape[-1] == 4]
+        logit_names = [n for n, o in outputs.items() if o.ndim == 3 and o.shape[-1] == classes]
+        if len(box_names) != 1 or len(logit_names) != 1 or box_names == logit_names:
+            raise ConfigurationError(
+                f"Cannot tell boxes from logits in the outputs of {spec.key} "
+                f"({ {n: list(o.shape) for n, o in outputs.items()} }); set outputs.boxes and "
+                "outputs.logits in the model spec.",
+                details={"model": spec.key},
+            )
+        boxes, logits = outputs[box_names[0]], outputs[logit_names[0]]
+    if (
+        boxes.ndim != 3
+        or boxes.shape[-1] != 4
+        or logits.ndim != 3
+        or logits.shape[-1] != classes
+        or boxes.shape[1] != logits.shape[1]
+    ):
+        raise ConfigurationError(
+            f"Model {spec.key} outputs boxes {list(boxes.shape)} / logits {list(logits.shape)} "
+            f"are not DETR-style [1, N, 4] / [1, N, {classes}].",
+            details={"model": spec.key},
+        )
+    return boxes, logits
+
+
+type _Decoder = Callable[
+    [dict[str, NDArray[np.float32]], ModelSpec, DetectParams, set[int] | None], _Detections
+]
+_DECODERS: dict[OutputFormat, _Decoder] = {
+    OutputFormat.YOLO: _decode_yolo,
+    OutputFormat.DETR: _decode_detr,
+}
 
 
 class FilterObjectsParams(OperationParams):

@@ -351,11 +351,12 @@ def test_detection_through_the_api(settings: Settings, tmp_path: Path) -> None:
     assert obj["bbox"] == {"x": 24.0, "y": 24.0, "width": 16.0, "height": 16.0}
 
 
-def test_broken_model_answers_503(settings: Settings, tmp_path: Path) -> None:
+def test_broken_model_is_a_server_configuration_error(settings: Settings, tmp_path: Path) -> None:
+    # Permanent: answering 503 would invite clients to retry in vain.
     client = _detection_client(settings, tmp_path)
     (tmp_path / "models" / "parts.onnx").write_bytes(b"not a model")
 
     response = post(client, {"pipeline": DETECT_PIPELINE})
 
-    assert response.status_code == 503
-    assert response.json()["code"] == "MODEL_UNAVAILABLE"
+    assert response.status_code == 500
+    assert response.json()["code"] == "CONFIGURATION_INVALID"
