@@ -149,3 +149,86 @@ def test_rule_fill_range_is_validated() -> None:
 
     with pytest.raises(InputValidationError):
         rules.parse_params({"regions": [region]})
+
+
+# --- Regressions from the M6 review ---------------------------------------------------
+
+
+def textured(seed: int = 3) -> np.ndarray:
+    """Busy texture: alignment is easy, so only border handling can create differences."""
+    rng = np.random.default_rng(seed)
+    noise = rng.integers(0, 256, size=(200, 300), dtype=np.uint8)
+    return cv2.GaussianBlur(noise, (0, 0), 3)
+
+
+@pytest.fixture
+def texture_context(tmp_path: Path) -> ExecutionContext:
+    cv2.imwrite(str(tmp_path / "texture.png"), textured())
+    return ExecutionContext(references=ReferenceStore(tmp_path))
+
+
+@pytest.mark.parametrize("shift", [0, 4, 8, 12])
+def test_border_left_by_alignment_is_not_reported(
+    texture_context: ExecutionContext, shift: int
+) -> None:
+    moved = misplaced(textured(), angle=0.0, shift=(shift, 0))
+
+    found = diff(texture_context, moved, reference="texture.png", normalize_brightness=False)
+
+    assert found.count == 0
+
+
+def test_defect_boxes_stay_inside_the_image(context: ExecutionContext) -> None:
+    found = diff(context, scratched(misplaced(golden(), shift=(8, 5))))
+
+    assert found.count == 1
+    box = found.objects[0].bbox
+    assert box.x >= 0 and box.x + box.width <= 300 and box.y >= 0 and box.y + box.height <= 200
+
+
+def test_many_differences_are_capped_but_counted(context: ExecutionContext) -> None:
+    damaged = misplaced(golden())
+    for x in range(70, 230, 12):
+        for y in range(55, 145, 12):
+            cv2.circle(damaged, (x, y), 3, 255, thickness=-1)
+
+    found = diff(context, damaged, min_area=5, max_defects=10)
+
+    assert found.count > 50
+    assert len(found.objects) == 10
+    areas = [obj.attributes["area_px"] for obj in found.objects]
+    assert min(areas) >= 5
+
+
+def test_hairline_scratch_needs_a_smaller_opening(context: ExecutionContext) -> None:
+    # Pure pixel shift: no interpolation blur. With rotation, a 1 px line drops to about
+    # half contrast and is indistinguishable from resampled edges (documented limit).
+    thin = misplaced(golden(), angle=0.0, shift=(3, 2))
+    cv2.line(thin, (170, 120), (220, 135), 250, 1)
+
+    assert diff(context, thin, min_area=10).count == 0  # default open_size 3 erases it
+    assert diff(context, thin, min_area=10, open_size=1, blur_size=1).count == 1
+
+
+def test_a_different_part_is_rejected_instead_of_compared(context: ExecutionContext) -> None:
+    other = np.full((200, 300), 60, dtype=np.uint8)
+    cv2.circle(other, (60, 150), 40, 230, thickness=-1)
+    cv2.rectangle(other, (180, 20), (290, 60), 140, thickness=-1)
+
+    with pytest.raises(ImageError):
+        diff(context, other)
+
+
+def test_large_reference_is_aligned_coarse_to_fine(tmp_path: Path) -> None:
+    large = cv2.resize(golden(), (1500, 1000), interpolation=cv2.INTER_CUBIC)
+    cv2.imwrite(str(tmp_path / "large.png"), large)
+    context = ExecutionContext(references=ReferenceStore(tmp_path))
+    moved = misplaced(golden(), angle=1.5, shift=(6, -4))
+    test = cv2.resize(scratched(moved), (1500, 1000), interpolation=cv2.INTER_CUBIC)
+
+    found = diff(context, test, reference="large.png", min_area=200)
+
+    assert found.count == 1
+    assert found.objects[0].centroid == pytest.approx(
+        (5 * SCRATCH_CENTRE[0], 5 * SCRATCH_CENTRE[1]), abs=15
+    )
