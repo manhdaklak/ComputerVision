@@ -6,7 +6,7 @@ same name, so a plain image chain needs no wiring at all.
 """
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
@@ -14,7 +14,12 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from vision_processing.errors import InputValidationError
-from vision_processing.operations.base import OperationParams, OperationSpec, PortKind
+from vision_processing.operations.base import (
+    ModelParams,
+    OperationParams,
+    OperationSpec,
+    PortKind,
+)
 from vision_processing.operations.registry import OperationRegistry
 
 INPUT_SLOT = "image"
@@ -89,8 +94,13 @@ def compile_pipeline(
     registry: OperationRegistry,
     *,
     require_pinned_versions: bool = False,
+    model_ids: Collection[str] | None = None,
 ) -> CompiledPipeline:
-    """Resolve operations, validate params and slot wiring, and pin operation versions."""
+    """Resolve operations, validate params and slot wiring, and pin operation versions.
+
+    When ``model_ids`` is given, steps that run a model must name one of them, so a typo
+    in a model id fails here rather than on the first image.
+    """
     slots: dict[str, PortKind] = {INPUT_SLOT: PortKind.IMAGE}
     seen_ids: set[str] = set()
     compiled: list[CompiledStep] = []
@@ -108,6 +118,15 @@ def compile_pipeline(
         except InputValidationError as exc:
             exc.details.update(context)
             raise
+        if (
+            model_ids is not None
+            and isinstance(params, ModelParams)
+            and params.model_id not in model_ids
+        ):
+            raise InputValidationError(
+                f"Step '{step_id}' uses unknown model '{params.model_id}'.",
+                details={**context, "model_id": params.model_id, "available": sorted(model_ids)},
+            )
 
         inputs = _wire(step.inputs, spec, "inputs", context)
         for port in spec.inputs:

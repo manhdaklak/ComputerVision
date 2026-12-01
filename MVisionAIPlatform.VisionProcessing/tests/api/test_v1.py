@@ -2,6 +2,7 @@ import asyncio
 import base64
 import json
 import re
+from pathlib import Path
 from typing import Any
 
 import cv2
@@ -9,6 +10,7 @@ import numpy as np
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from onnx_fixtures import write_constant_model, write_spec, yolo_output
 from paths import TESTS_DIR
 from synthetic import encode
 
@@ -245,7 +247,7 @@ def test_operations_endpoint_describes_ports_and_params(client: TestClient) -> N
     crop = operations["image.crop@1"]
     assert crop["inputs"] == [{"name": "image", "kind": "image"}]
     assert set(crop["params_schema"]["required"]) == {"x", "y", "width", "height"}
-    assert len(operations) == 15
+    assert len(operations) == 17
 
 
 def test_pipeline_endpoints(client: TestClient) -> None:
@@ -312,3 +314,48 @@ def test_invalid_pipeline_directory_stops_startup(settings: Settings) -> None:
 
     with pytest.raises(ConfigurationError):
         create_app(broken)
+
+
+def _detection_client(settings: Settings, tmp_path: Path) -> TestClient:
+    models = tmp_path / "models"
+    models.mkdir()
+    model = models / "parts.onnx"
+    write_constant_model(model, {"output0": yolo_output([(16, 32, 8, 8, 0.9, 0.1)])})
+    write_spec(models, model)
+    return TestClient(
+        create_app(settings.model_copy(update={"models_dir": models})),
+        raise_server_exceptions=False,
+    )
+
+
+DETECT_PIPELINE = {
+    "id": "detect",
+    "steps": [{"op": "detect.onnx", "params": {"model_id": "parts"}}],
+}
+
+
+def test_detection_through_the_api(settings: Settings, tmp_path: Path) -> None:
+    client = _detection_client(settings, tmp_path)
+
+    response = post(
+        client, {"pipeline": DETECT_PIPELINE}, image=encode(np.zeros((64, 128), np.uint8))
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["counts"] == [
+        {"slot": "objects", "label": "*", "value": 1, "method": "detect.onnx@1"}
+    ]
+    [obj] = body["objects"]
+    assert (obj["label"], obj["confidence"]) == ("part", 0.9)
+    assert obj["bbox"] == {"x": 24.0, "y": 24.0, "width": 16.0, "height": 16.0}
+
+
+def test_broken_model_answers_503(settings: Settings, tmp_path: Path) -> None:
+    client = _detection_client(settings, tmp_path)
+    (tmp_path / "models" / "parts.onnx").write_bytes(b"not a model")
+
+    response = post(client, {"pipeline": DETECT_PIPELINE})
+
+    assert response.status_code == 503
+    assert response.json()["code"] == "MODEL_UNAVAILABLE"

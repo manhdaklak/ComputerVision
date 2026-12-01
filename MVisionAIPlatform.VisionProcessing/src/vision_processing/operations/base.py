@@ -12,11 +12,12 @@ from enum import StrEnum
 from typing import Any
 
 import cv2
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from vision_processing.errors import EngineError, InputValidationError, OperationError
 from vision_processing.imaging.frame import ImageFrame
 from vision_processing.objects import ObjectSet
+from vision_processing.runtime.store import ModelStore
 
 
 class OperationParams(BaseModel):
@@ -42,7 +43,20 @@ class Port:
     kind: PortKind
 
 
-type OperationFunction = Callable[[Mapping[str, Any], Any], dict[str, Any]]
+@dataclass(frozen=True, slots=True)
+class ExecutionContext:
+    """Shared resources an operation may need beyond its inputs and params."""
+
+    models: ModelStore | None = None
+
+
+class ModelParams(OperationParams):
+    """Base for operations that run a model; the pipeline compiler checks ``model_id``."""
+
+    model_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+
+
+type OperationFunction = Callable[[Mapping[str, Any], Any, ExecutionContext], dict[str, Any]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,7 +89,10 @@ class OperationSpec:
             ) from exc
 
     def execute(
-        self, inputs: Mapping[str, Any], params: OperationParams | Mapping[str, Any] | None = None
+        self,
+        inputs: Mapping[str, Any],
+        params: OperationParams | Mapping[str, Any] | None = None,
+        context: ExecutionContext | None = None,
     ) -> dict[str, Any]:
         if not isinstance(params, OperationParams):
             params = self.parse_params(params)
@@ -83,7 +100,7 @@ class OperationSpec:
             raise TypeError(f"{self.key} expects {self.params_model.__name__}.")
         self._check_inputs(inputs)
         try:
-            outputs = self.function(inputs, params)
+            outputs = self.function(inputs, params, context or ExecutionContext())
         except EngineError:
             raise
         except cv2.error as exc:
@@ -133,7 +150,7 @@ def image_operation[P: OperationParams](
 
     def decorate(fn: Callable[[ImageFrame, P], ImageFrame]) -> OperationSpec:
         @functools.wraps(fn)
-        def run(inputs: Mapping[str, Any], parsed: P) -> dict[str, Any]:
+        def run(inputs: Mapping[str, Any], parsed: P, _: ExecutionContext) -> dict[str, Any]:
             return {"image": fn(inputs["image"], parsed)}
 
         return OperationSpec(
@@ -171,7 +188,7 @@ def mask_to_objects_operation[P: OperationParams](
         key = f"{name}@{version}"
 
         @functools.wraps(fn)
-        def run(inputs: Mapping[str, Any], parsed: P) -> dict[str, Any]:
+        def run(inputs: Mapping[str, Any], parsed: P, _: ExecutionContext) -> dict[str, Any]:
             mask: ImageFrame = inputs["mask"]
             if mask.channels != 1:
                 raise InputValidationError(
@@ -189,6 +206,34 @@ def mask_to_objects_operation[P: OperationParams](
             inputs=(_MASK_PORT,),
             outputs=(_OBJECTS_PORT,),
             function=run,
+        )
+
+    return decorate
+
+
+def operation[P: OperationParams](
+    name: str,
+    *,
+    category: str,
+    params: type[P],
+    inputs: tuple[Port, ...],
+    outputs: tuple[Port, ...],
+    version: int = 1,
+) -> Callable[[Callable[[Mapping[str, Any], P, ExecutionContext], dict[str, Any]]], OperationSpec]:
+    """General form for operations with several ports or needing the execution context."""
+
+    def decorate(
+        fn: Callable[[Mapping[str, Any], P, ExecutionContext], dict[str, Any]],
+    ) -> OperationSpec:
+        return OperationSpec(
+            name=name,
+            version=version,
+            category=category,
+            description=(fn.__doc__ or "").strip(),
+            params_model=params,
+            inputs=inputs,
+            outputs=outputs,
+            function=fn,
         )
 
     return decorate

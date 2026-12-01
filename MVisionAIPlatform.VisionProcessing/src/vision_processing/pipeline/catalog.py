@@ -1,7 +1,7 @@
 """Named pipelines loaded from YAML files at startup."""
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,7 +30,12 @@ class PipelineCatalog:
         self._entries = dict(entries)
 
     @classmethod
-    def load(cls, directory: Path, registry: OperationRegistry) -> "PipelineCatalog":
+    def load(
+        cls,
+        directory: Path,
+        registry: OperationRegistry,
+        model_ids: Collection[str] | None = None,
+    ) -> "PipelineCatalog":
         """Load every ``*.yaml`` / ``*.yml`` file; any invalid file stops startup.
 
         Stored pipelines must pin operation versions so their results stay reproducible
@@ -50,7 +55,9 @@ class PipelineCatalog:
                     f"Pipeline id '{definition.id}' is defined twice ({path})."
                 )
             try:
-                compiled = compile_pipeline(definition, registry, require_pinned_versions=True)
+                compiled = compile_pipeline(
+                    definition, registry, require_pinned_versions=True, model_ids=model_ids
+                )
             except EngineError as exc:
                 raise ConfigurationError(
                     f"Pipeline file {path.name} is invalid: {exc.message}",

@@ -31,7 +31,7 @@ from vision_processing.errors import InputValidationError, OperationError
 from vision_processing.imaging.decode import ImageLimits, decode_image
 from vision_processing.imaging.frame import ColorSpace, ImageFrame
 from vision_processing.objects import ObjectSet
-from vision_processing.operations.base import PortKind
+from vision_processing.operations.base import ExecutionContext, PortKind
 from vision_processing.operations.preprocess import convert_color
 from vision_processing.operations.registry import OperationRegistry, default_registry
 from vision_processing.pipeline import (
@@ -41,6 +41,7 @@ from vision_processing.pipeline import (
     compile_pipeline,
     run_pipeline,
 )
+from vision_processing.runtime.store import ModelStore
 from vision_processing.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -54,12 +55,16 @@ class ProcessingService:
         limits: ImageLimits,
         timeout_seconds: float,
         allow_inline_pipelines: bool = True,
+        models: ModelStore | None = None,
     ) -> None:
         self.registry = registry
         self.catalog = catalog
         self.limits = limits
         self.timeout_seconds = timeout_seconds
         self.allow_inline_pipelines = allow_inline_pipelines
+        self.models = models
+        self.context = ExecutionContext(models=models)
+        self._model_ids = models.model_ids if models is not None else frozenset()
 
     def process(
         self, data: bytes, request: ProcessRequest, *, request_id: str, correlation_id: str
@@ -73,7 +78,7 @@ class ProcessingService:
         decoded = decode_image(data, self.limits)
         decode_ms = _elapsed_ms(started)
 
-        run = run_pipeline(pipeline, decoded.frame, deadline=deadline)
+        run = run_pipeline(pipeline, decoded.frame, deadline=deadline, context=self.context)
         images = [_encode(slot, run.slots[slot]) for slot in request.options.return_images]
         counts, objects = _collect_objects(
             pipeline, run.slots, include_polygons=request.options.include_polygons
@@ -156,6 +161,7 @@ class ProcessingService:
                     apply_overrides(entry.definition, request.overrides),
                     self.registry,
                     require_pinned_versions=True,
+                    model_ids=self._model_ids,
                 )
                 if request.overrides
                 else entry.compiled
@@ -168,7 +174,9 @@ class ProcessingService:
                     "Inline pipelines are disabled on this engine; use a catalog pipeline_id."
                 )
             compiled = compile_pipeline(
-                apply_overrides(request.pipeline, request.overrides), self.registry
+                apply_overrides(request.pipeline, request.overrides),
+                self.registry,
+                model_ids=self._model_ids,
             )
             source = "inline"
         info = PipelineInfo(
@@ -197,9 +205,11 @@ class ProcessingService:
 def build_service(settings: Settings) -> ProcessingService:
     """Wire the service from settings; invalid pipeline files raise ConfigurationError."""
     registry = default_registry()
+    models = ModelStore.load(settings.models_dir, settings.onnx_providers)
     return ProcessingService(
         registry=registry,
-        catalog=PipelineCatalog.load(settings.pipelines_dir, registry),
+        catalog=PipelineCatalog.load(settings.pipelines_dir, registry, models.model_ids),
+        models=models,
         limits=ImageLimits(
             max_bytes=settings.max_image_bytes, max_pixels=settings.max_image_pixels
         ),

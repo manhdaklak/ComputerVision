@@ -48,7 +48,13 @@ class OperationRegistry:
 
 def default_registry() -> OperationRegistry:
     # Imported here so the registry module does not depend on every operation module.
-    from vision_processing.operations import counting, preprocess, segment, transform
+    from vision_processing.operations import (
+        counting,
+        detection,
+        preprocess,
+        segment,
+        transform,
+    )
 
     return OperationRegistry(
         [
@@ -56,5 +62,6 @@ def default_registry() -> OperationRegistry:
             *preprocess.OPERATIONS,
             *segment.OPERATIONS,
             *counting.OPERATIONS,
+            *detection.OPERATIONS,
         ]
     )

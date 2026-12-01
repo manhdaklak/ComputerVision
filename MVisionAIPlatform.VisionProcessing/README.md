@@ -49,6 +49,40 @@ curl.exe -F "image=@parts.png" -F 'request={"pipeline_id":"binarize-otsu","optio
 
 Pipeline là chuỗi step tuyến tính dùng chung các slot có tên. Mỗi port mặc định đọc và ghi vào slot cùng tên (`image`); khai báo `inputs`/`outputs` để giữ ảnh trung gian, ví dụ lưu mask vào slot `mask` mà vẫn giữ ảnh gốc. Engine kiểm tra cách nối các step và params trước khi decode ảnh. File YAML trong catalog phải ghim version (`op: image.crop@1`); file nào sai thì server không khởi động.
 
+## Detection bằng model ONNX (M5)
+
+Model được train bên ngoài engine (ví dụ RF-DETR, license Apache-2.0), export sang ONNX rồi đặt vào `config/models/` cùng một file mô tả:
+
+```yaml
+# config/models/parts.yaml
+id: parts
+version: 1
+path: parts-v1.onnx            # tính từ thư mục chứa file YAML này
+sha256: <sha256 của file .onnx> # kiểm tra khi load, khuyến nghị có
+input: { width: 640, height: 640, color: rgb, letterbox: true }
+output_format: yolo             # yolo: [1, 4+C, N], có NMS | detr: boxes [1,N,4] + logits [1,N,C]
+labels: [part, screw]
+```
+
+```yaml
+# bước trong pipeline
+- id: detect
+  op: detect.onnx@1
+  params: { model_id: parts, confidence: 0.35, iou: 0.45 }
+- id: parts
+  op: objects.filter@1
+  params: { labels: [part] }
+  inputs: { objects: objects }
+  outputs: { objects: parts }
+```
+
+- Model được load lazy ở lần dùng đầu tiên. File thiếu, sai sha256 hoặc sai kích thước input sẽ trả 503 `MODEL_UNAVAILABLE`.
+- `model_id` sai bị phát hiện ngay lúc compile pipeline; với pipeline trong catalog thì phát hiện lúc khởi động.
+- Box được map ngược qua letterbox và mọi bước crop/resize trước đó, nên toạ độ trả về là toạ độ ảnh gốc.
+- GPU: đặt `VP_ONNX_PROVIDERS='["CUDAExecutionProvider", "CPUExecutionProvider"]'` và cài `onnxruntime-gpu` thay cho `onnxruntime`. Provider nào không có trên máy sẽ được bỏ qua và lùi về CPU.
+- **Chưa kiểm chứng với model thật.** Định dạng output `detr` dựa trên cách các exporter kiểu RF-DETR thường xuất; cần đối chiếu với file `.onnx` thật trước khi dùng. Hiện test chỉ dùng model ONNX sinh ra có output cố định.
+- File `*.onnx` không được commit (đã nằm trong `.gitignore`).
+
 ## Đánh giá pipeline (M4)
 
 So sánh các pipeline trên bộ ảnh có nhãn, đi qua cùng `ProcessingService` mà API dùng:
@@ -128,6 +162,8 @@ Mỗi operation khai báo params bằng Pydantic (`spec.params_model.model_json_
 | `VP_MAX_CONCURRENT_JOBS` | `2` | Số request xử lý đồng thời; vượt quá trả 503 `BUSY` |
 | `VP_PROCESSING_TIMEOUT_SECONDS` | `30` | Thời gian tối đa, kiểm tra giữa các step (504 `TIMEOUT`) |
 | `VP_ALLOW_INLINE_PIPELINES` | `true` | Cho phép gửi pipeline inline; nên tắt khi chạy production |
+| `VP_MODELS_DIR` | `config/models` | Thư mục chứa model spec YAML và file `.onnx` |
+| `VP_ONNX_PROVIDERS` | `["CPUExecutionProvider"]` | Thứ tự ưu tiên provider của ONNX Runtime (JSON) |
 | `VP_LOG_FORMAT` | `json` | `json` (thu thập log) hoặc `text` (đọc trên terminal) |
 
 ## Lỗi

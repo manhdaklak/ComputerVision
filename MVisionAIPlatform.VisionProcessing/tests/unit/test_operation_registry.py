@@ -22,6 +22,7 @@ EXPECTED_KEYS = {
     "count.area_estimate@1",
     "count.contours@1",
     "count.distance_peaks@1",
+    "detect.onnx@1",
     "enhance.flatten_background@1",
     "enhance.clahe@1",
     "filter.blur@1",
@@ -32,6 +33,7 @@ EXPECTED_KEYS = {
     "image.resize@1",
     "image.rotate@1",
     "morph.apply@1",
+    "objects.filter@1",
     "segment.threshold@1",
 }
 
@@ -45,7 +47,7 @@ def _spec(name: str = "test.op", version: int = 1, function: Any = None) -> Oper
         params_model=OperationParams,
         inputs=(Port("image", PortKind.IMAGE),),
         outputs=(Port("image", PortKind.IMAGE),),
-        function=function or (lambda inputs, params: dict(inputs)),
+        function=function or (lambda inputs, params, context: dict(inputs)),
     )
 
 
@@ -115,7 +117,7 @@ def test_missing_or_wrong_input_is_a_caller_error() -> None:
 
 
 def test_opencv_failures_become_operation_errors() -> None:
-    def broken(inputs: Mapping[str, Any], params: OperationParams) -> dict[str, Any]:
+    def broken(inputs: Mapping[str, Any], params: OperationParams, context: Any) -> dict[str, Any]:
         raise cv2.error("simulated OpenCV failure")
 
     frame = gray_frame(np.zeros((4, 4), dtype=np.uint8))
@@ -130,7 +132,7 @@ def test_opencv_failures_become_operation_errors() -> None:
 @pytest.mark.parametrize("returned", [{}, {"image": "not a frame"}, {"image": None, "extra": 1}])
 def test_outputs_not_matching_the_declaration_are_operation_errors(returned: dict) -> None:
     frame = gray_frame(np.zeros((4, 4), dtype=np.uint8))
-    spec = _spec(function=lambda inputs, params: returned)
+    spec = _spec(function=lambda inputs, params, context: returned)
 
     with pytest.raises(OperationError, match="do not match"):
         spec.execute({"image": frame})

@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     log_format: LogFormat = LogFormat.JSON
 
     pipelines_dir: Path = Path("config/pipelines")
+    models_dir: Path = Path("config/models")
+    # Preference order; unavailable providers are skipped. On a CUDA machine (e.g. Kaggle)
+    # set VP_ONNX_PROVIDERS='["CUDAExecutionProvider", "CPUExecutionProvider"]'.
+    onnx_providers: list[str] = Field(default_factory=lambda: ["CPUExecutionProvider"])
     max_image_bytes: int = Field(default=50 * 1024 * 1024, gt=0)
     max_image_pixels: int = Field(default=50_000_000, gt=0)
     max_concurrent_jobs: int = Field(default=2, ge=1, le=64)
