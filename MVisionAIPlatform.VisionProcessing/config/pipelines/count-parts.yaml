@@ -1,0 +1,29 @@
+# Counts bright, roughly round parts on a darker background, tolerating uneven lighting
+# and parts that touch. Tune per product with request overrides, e.g.
+#   {"pipeline_id": "count-parts", "overrides": {"count": {"min_area": 300, "min_distance": 12}}}
+# then copy the tuned values here as a new version.
+id: count-parts
+version: 1
+description: Flatten lighting, Otsu threshold, open, split touching parts by distance peaks.
+steps:
+  - id: gray
+    op: color.convert@1
+    params: { to: gray }
+  - id: flatten
+    op: enhance.flatten_background@1
+    params: { objects: bright, kernel_size: 101 }
+  - id: smooth
+    op: filter.blur@1
+    params: { method: median, kernel_size: 5 }
+  - id: threshold
+    op: segment.threshold@1
+    params: { method: otsu }
+    outputs: { image: mask }
+  - id: clean
+    op: morph.apply@1
+    params: { operation: open, kernel_size: 5 }
+    inputs: { image: mask }
+    outputs: { image: mask }
+  - id: count
+    op: count.distance_peaks@1
+    params: { label: part, min_area: 100, min_distance: 8, peak_ratio: 0.5 }

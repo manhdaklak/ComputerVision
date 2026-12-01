@@ -19,6 +19,10 @@ from vision_processing.operations.transform import CropParams, crop
 
 EXPECTED_KEYS = {
     "color.convert@1",
+    "count.area_estimate@1",
+    "count.contours@1",
+    "count.distance_peaks@1",
+    "enhance.flatten_background@1",
     "enhance.clahe@1",
     "filter.blur@1",
     "filter.denoise@1",

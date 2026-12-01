@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from vision_processing.errors import EngineError, InputValidationError, OperationError
 from vision_processing.imaging.frame import ImageFrame
+from vision_processing.objects import ObjectSet
 
 
 class OperationParams(BaseModel):
@@ -28,10 +29,11 @@ class PortKind(StrEnum):
     """Kind of value flowing between steps. New kinds arrive with the operations using them."""
 
     IMAGE = "image"
+    OBJECTS = "objects"
 
     @property
     def python_type(self) -> type:
-        return {PortKind.IMAGE: ImageFrame}[self]
+        return {PortKind.IMAGE: ImageFrame, PortKind.OBJECTS: ObjectSet}[self]
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,6 +144,50 @@ def image_operation[P: OperationParams](
             params_model=params,
             inputs=(_IMAGE_PORT,),
             outputs=(_IMAGE_PORT,),
+            function=run,
+        )
+
+    return decorate
+
+
+_MASK_PORT = Port("mask", PortKind.IMAGE)
+_OBJECTS_PORT = Port("objects", PortKind.OBJECTS)
+
+
+def mask_to_objects_operation[P: OperationParams](
+    name: str,
+    *,
+    category: str,
+    params: type[P],
+    version: int = 1,
+) -> Callable[[Callable[[ImageFrame, P], ObjectSet]], OperationSpec]:
+    """Turn ``fn(mask, params) -> ObjectSet`` into a spec reading ``mask``, writing ``objects``.
+
+    The input port is named ``mask`` so it reads the slot a thresholding step usually
+    writes to, without explicit wiring.
+    """
+
+    def decorate(fn: Callable[[ImageFrame, P], ObjectSet]) -> OperationSpec:
+        key = f"{name}@{version}"
+
+        @functools.wraps(fn)
+        def run(inputs: Mapping[str, Any], parsed: P) -> dict[str, Any]:
+            mask: ImageFrame = inputs["mask"]
+            if mask.channels != 1:
+                raise InputValidationError(
+                    f"Operation {key} expects a single-channel mask; threshold the image first.",
+                    details={"operation": key, "color": str(mask.color)},
+                )
+            return {"objects": fn(mask, parsed)}
+
+        return OperationSpec(
+            name=name,
+            version=version,
+            category=category,
+            description=(fn.__doc__ or "").strip(),
+            params_model=params,
+            inputs=(_MASK_PORT,),
+            outputs=(_OBJECTS_PORT,),
             function=run,
         )
 

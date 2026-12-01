@@ -6,15 +6,21 @@ Kept free of HTTP concerns so the same path serves the API, benchmarks and tests
 import base64
 import logging
 import time
+from collections.abc import Mapping
+from typing import Any
 
 import cv2
 
 from vision_processing.contracts import (
+    BoundingBoxResult,
+    CountResult,
     EncodedImage,
     ImageInfo,
+    ObjectResult,
     OperationInfo,
     PipelineInfo,
     PipelineSummary,
+    PointResult,
     PortInfo,
     ProcessRequest,
     ProcessResponse,
@@ -24,6 +30,7 @@ from vision_processing.contracts import (
 from vision_processing.errors import InputValidationError, OperationError
 from vision_processing.imaging.decode import ImageLimits, decode_image
 from vision_processing.imaging.frame import ColorSpace, ImageFrame
+from vision_processing.objects import ObjectSet
 from vision_processing.operations.base import PortKind
 from vision_processing.operations.preprocess import convert_color
 from vision_processing.operations.registry import OperationRegistry
@@ -67,6 +74,9 @@ class ProcessingService:
 
         run = run_pipeline(pipeline, decoded.frame, deadline=deadline)
         images = [_encode(slot, run.slots[slot]) for slot in request.options.return_images]
+        counts, objects = _collect_objects(
+            pipeline, run.slots, include_polygons=request.options.include_polygons
+        )
 
         meta = decoded.metadata
         response = ProcessResponse(
@@ -92,6 +102,8 @@ class ProcessingService:
             timing=Timing(
                 decode_ms=decode_ms, pipeline_ms=run.duration_ms, total_ms=_elapsed_ms(started)
             ),
+            counts=counts,
+            objects=objects,
             images=images,
         )
         logger.info(
@@ -103,6 +115,7 @@ class ProcessingService:
                 "steps": len(run.steps),
                 "image_width": meta.width,
                 "image_height": meta.height,
+                "counts": {count.slot: count.value for count in counts},
                 "total_ms": response.timing.total_ms,
             },
         )
@@ -178,6 +191,39 @@ class ProcessingService:
                     ),
                 },
             )
+
+
+def _collect_objects(
+    pipeline: CompiledPipeline, slots: Mapping[str, Any], *, include_polygons: bool
+) -> tuple[list[CountResult], list[ObjectResult]]:
+    """Report every object slot in the final pipeline state, slots in name order."""
+    counts: list[CountResult] = []
+    objects: list[ObjectResult] = []
+    for slot in sorted(name for name, kind in pipeline.slots.items() if kind is PortKind.OBJECTS):
+        found: ObjectSet = slots[slot]
+        counts.append(
+            CountResult(slot=slot, label=found.label, value=found.count, method=found.method)
+        )
+        for obj in found.objects:
+            objects.append(
+                ObjectResult(
+                    id=len(objects) + 1,
+                    slot=slot,
+                    label=obj.label,
+                    kind=obj.kind,
+                    confidence=obj.confidence,
+                    bbox=BoundingBoxResult(
+                        x=obj.bbox.x, y=obj.bbox.y, width=obj.bbox.width, height=obj.bbox.height
+                    ),
+                    centroid=PointResult(x=obj.centroid[0], y=obj.centroid[1]),
+                    area=obj.area,
+                    polygon=[PointResult(x=x, y=y) for x, y in obj.polygon]
+                    if include_polygons
+                    else None,
+                    attributes=dict(obj.attributes),
+                )
+            )
+    return counts, objects
 
 
 def _encode(slot: str, frame: ImageFrame) -> EncodedImage:

@@ -7,6 +7,8 @@ from enum import StrEnum
 from typing import Annotated
 
 import cv2
+import numpy as np
+from numpy.typing import NDArray
 from pydantic import AfterValidator, Field
 
 from vision_processing.errors import InputValidationError
@@ -148,4 +150,57 @@ def clahe(frame: ImageFrame, params: ClaheParams) -> ImageFrame:
     return frame.derive(cv2.cvtColor(lab, cv2.COLOR_LAB2BGR))
 
 
-OPERATIONS = (color_convert, blur, denoise, sharpen, clahe)
+class ObjectPolarity(StrEnum):
+    BRIGHT = "bright"
+    DARK = "dark"
+
+
+class FlattenBackgroundParams(OperationParams):
+    objects: ObjectPolarity = Field(
+        default=ObjectPolarity.BRIGHT, description="Whether objects are brighter or darker."
+    )
+    kernel_size: OddInt = Field(
+        default=51, ge=3, le=501, description="Must exceed the largest object's diameter."
+    )
+
+
+@image_operation(
+    "enhance.flatten_background", category="preprocess", params=FlattenBackgroundParams
+)
+def flatten_background(frame: ImageFrame, params: FlattenBackgroundParams) -> ImageFrame:
+    """Remove uneven lighting: divide by a background estimate (flat-field correction).
+
+    The background is the image with objects morphologically erased (opening for bright
+    objects, closing for dark ones), so a single global threshold works afterwards.
+    """
+    require_gray_or_bgr(frame, "enhance.flatten_background")
+    background = _estimate_background(frame.data, params)
+    image = frame.data.astype(np.float32)
+    level = float(background.mean())
+    flattened = image * (level / np.maximum(background, 1.0))
+    return frame.derive(np.clip(flattened + 0.5, 0, 255).astype(np.uint8))
+
+
+def _estimate_background(
+    data: NDArray[np.uint8], params: FlattenBackgroundParams
+) -> NDArray[np.float32]:
+    # Large kernels are slow at full resolution; the background is smooth, so it is
+    # estimated on a reduced image and scaled back.
+    factor = max(1, params.kernel_size // 16)
+    height, width = data.shape[:2]
+    small = cv2.resize(
+        data,
+        (max(1, width // factor), max(1, height // factor)),
+        interpolation=cv2.INTER_AREA,
+    )
+    size = max(3, (params.kernel_size // factor) | 1)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
+    operation = cv2.MORPH_OPEN if params.objects is ObjectPolarity.BRIGHT else cv2.MORPH_CLOSE
+    background = cv2.morphologyEx(small, operation, kernel)
+    background = cv2.GaussianBlur(background, (size, size), 0)
+    return cv2.resize(background, (width, height), interpolation=cv2.INTER_LINEAR).astype(
+        np.float32
+    )
+
+
+OPERATIONS = (color_convert, blur, denoise, sharpen, clahe, flatten_background)

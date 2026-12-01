@@ -28,6 +28,11 @@ class ProcessOptions(_Contract):
         "last value written to it; GET /v1/pipelines/{id} shows which step writes where.",
     )
 
+    include_polygons: bool = Field(
+        default=False,
+        description="Include object outlines; off by default because they can be large.",
+    )
+
     @field_validator("return_images")
     @classmethod
     def _unique(cls, slots: list[str]) -> list[str]:
@@ -90,6 +95,46 @@ class EncodedImage(_Contract):
     data: str = Field(description="Base64-encoded PNG.")
 
 
+class PointResult(_Contract):
+    x: float
+    y: float
+
+
+class BoundingBoxResult(_Contract):
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+class ObjectResult(_Contract):
+    """A found object. Coordinates are pixels of the input image (see ProcessResponse.image)."""
+
+    id: int = Field(description="Unique within the response, in reading order per slot.")
+    slot: str = Field(description="Pipeline slot that produced the object.")
+    label: str
+    kind: str = Field(description="Known values: 'object'. Later also 'defect', 'anomaly'.")
+    confidence: float | None = Field(
+        default=None, description="Null for traditional methods without a score."
+    )
+    bbox: BoundingBoxResult
+    centroid: PointResult
+    area: float = Field(description="Outline area in input-image pixels.")
+    polygon: list[PointResult] | None = Field(
+        default=None, description="Outline, when options.include_polygons is true."
+    )
+    attributes: dict[str, float | int | str | bool] = Field(
+        default_factory=dict, description="Method-specific measurements, e.g. circularity."
+    )
+
+
+class CountResult(_Contract):
+    slot: str
+    label: str
+    value: int
+    method: str = Field(description="Operation that counted, e.g. 'count.contours@1'.")
+
+
 class ProcessResponse(_Contract):
     request_id: str
     correlation_id: str
@@ -103,6 +148,10 @@ class ProcessResponse(_Contract):
     pipeline: PipelineInfo
     steps: list[StepResult]
     timing: Timing
+    counts: list[CountResult] = Field(
+        default_factory=list, description="One entry per object slot of the pipeline."
+    )
+    objects: list[ObjectResult] = Field(default_factory=list)
     images: list[EncodedImage] = Field(default_factory=list)
 
 

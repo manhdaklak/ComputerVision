@@ -73,8 +73,20 @@ frame.to_source_points([(10, 20)])
 | Nhóm | Operation |
 |---|---|
 | transform | `image.crop`, `image.resize`, `image.rotate`, `image.perspective` |
-| preprocess | `color.convert`, `filter.blur`, `filter.denoise`, `filter.sharpen`, `enhance.clahe` |
+| preprocess | `color.convert`, `filter.blur`, `filter.denoise`, `filter.sharpen`, `enhance.clahe`, `enhance.flatten_background` |
 | segmentation | `segment.threshold`, `morph.apply` |
+| counting (M3) | `count.contours`, `count.distance_peaks`, `count.area_estimate` (đọc slot `mask`, ghi slot `objects`) |
+
+Chọn phương pháp đếm (đã kiểm chứng bằng ảnh tổng hợp trong `tests/algorithms/test_counting.py`):
+
+| Tình huống | Phương pháp |
+|---|---|
+| Vật tách rời | `count.contours` |
+| Vật tròn/lồi chạm nhau, chồng lấn ≤ ~7% đường kính | `count.distance_peaks` (`min_distance` ≈ bán kính vật / 2) |
+| Cụm dính, chồng lấn nhiều, kích thước đều | `count.area_estimate` (nên đặt `unit_area`) |
+| Ánh sáng không đều | thêm `enhance.flatten_background` trước threshold |
+
+Kết quả (`counts`, `objects`) dùng toạ độ ảnh gốc; tham số diện tích/khoảng cách tính theo pixel của mask (sau crop/resize).
 
 Mỗi operation khai báo params bằng Pydantic (`spec.params_model.model_json_schema()`), từ chối key lạ. Ảnh đầu vào: PNG/JPEG/BMP/TIFF, mặc định tối đa 50 MB và 50 MP (kiểm tra từ header trước khi decode); alpha bị bỏ, ảnh 16-bit chuyển về 8-bit (dữ liệu camera 12-bit lưu trong 16-bit sẽ tối), EXIF orientation được áp dụng nên toạ độ gốc là toạ độ của ảnh đã xoay đúng chiều. Kích thước ảnh đầu ra của resize/rotate/perspective cũng bị giới hạn 50 MP.
 
