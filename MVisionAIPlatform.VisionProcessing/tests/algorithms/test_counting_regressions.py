@@ -76,7 +76,7 @@ def l_shape() -> np.ndarray:
         "washer",
         "c-shape",
         "l-shape",
-    ],  # fmt: skip
+    ],
 )
 def test_single_objects_of_any_shape_or_angle_stay_whole(mask: np.ndarray) -> None:
     assert peaks(mask).count == 1

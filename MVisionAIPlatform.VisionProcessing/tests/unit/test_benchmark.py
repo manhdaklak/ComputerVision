@@ -151,3 +151,36 @@ def test_invalid_datasets_are_rejected(tmp_path: Path, labels: dict, message: st
 
     with pytest.raises(ConfigurationError, match=message):
         Dataset.load(root)
+
+
+def test_failed_images_count_as_missed_boxes_and_lower_coverage(
+    dataset_dir: Path, pipelines_dir: Path
+) -> None:
+    (dataset_dir / "touching.png").write_bytes(b"corrupt")
+    service = build_service(Settings(_env_file=None, pipelines_dir=pipelines_dir))
+
+    report = run_benchmark(service, Dataset.load(dataset_dir), ["peaks"])
+
+    peaks = report.pipelines[0]
+    assert peaks.count["coverage"] == 0.5
+    assert peaks.detection is not None
+    assert peaks.detection["false_negatives"] == 3  # the 3 boxes of the failed image
+    assert peaks.detection["recall"] == pytest.approx(4 / 7, abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [["--pipeline", "missing"], ["--overrides", "[]"], ["--overrides", '{"1": 5}']],
+)
+def test_cli_rejects_bad_arguments_with_exit_code(
+    dataset_dir: Path, pipelines_dir: Path, extra: list[str]
+) -> None:
+    args = ["--dataset", str(dataset_dir), "--pipeline", "peaks",
+            "--pipelines-dir", str(pipelines_dir), *extra]  # fmt: skip
+
+    assert main(args) == 2
+
+
+def test_cli_rejects_iou_outside_unit_interval(dataset_dir: Path, pipelines_dir: Path) -> None:
+    with pytest.raises(SystemExit):
+        main(["--dataset", str(dataset_dir), "--pipeline", "peaks", "--iou", "0"])

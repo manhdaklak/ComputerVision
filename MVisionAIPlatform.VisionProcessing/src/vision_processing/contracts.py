@@ -101,6 +101,8 @@ class PointResult(_Contract):
 
 
 class BoundingBoxResult(_Contract):
+    """Covers whole pixels: x/y index the first pixel, width/height count pixels."""
+
     x: float
     y: float
     width: float
@@ -118,8 +120,8 @@ class ObjectResult(_Contract):
         default=None, description="Null for traditional methods without a score."
     )
     bbox: BoundingBoxResult
-    centroid: PointResult
-    area: float = Field(description="Outline area in input-image pixels.")
+    centroid: PointResult = Field(description="In pixel indices: pixel i is centred on i.")
+    area: float = Field(description="Area in input-image pixels, holes excluded.")
     polygon: list[PointResult] | None = Field(
         default=None, description="Outline, when options.include_polygons is true."
     )
@@ -148,11 +150,10 @@ class ProcessResponse(_Contract):
     pipeline: PipelineInfo
     steps: list[StepResult]
     timing: Timing
-    counts: list[CountResult] = Field(
-        default_factory=list, description="One entry per object slot of the pipeline."
-    )
-    objects: list[ObjectResult] = Field(default_factory=list)
-    images: list[EncodedImage] = Field(default_factory=list)
+    # No defaults: always present (possibly empty), so generated clients get non-null lists.
+    counts: list[CountResult] = Field(description="One entry per object slot of the pipeline.")
+    objects: list[ObjectResult]
+    images: list[EncodedImage]
 
 
 class ProblemDetails(BaseModel):

@@ -17,11 +17,11 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from vision_processing.contracts import ProcessRequest, ProcessResponse
 from vision_processing.errors import EngineError
-from vision_processing.evaluation.dataset import Dataset
+from vision_processing.evaluation.dataset import Dataset, LabelledImage
 from vision_processing.evaluation.metrics import (
     Box,
     MatchResult,
@@ -119,17 +119,13 @@ def _run_pipeline(
                 correlation_id=f"bench-{pipeline_id}",
             )
         except EngineError as exc:
-            outcomes.append(
-                ImageOutcome(file=image.file, true_count=image.true_count, error_code=exc.code)
-            )
+            outcomes.append(_failed(image, exc.code, matches))
             continue
         version = response.pipeline.version
         used_slot = used_slot or _default_slot(response)
         predicted = _count_for(response, used_slot)
         if predicted is None:
-            outcomes.append(
-                ImageOutcome(file=image.file, true_count=image.true_count, error_code=NO_COUNT)
-            )
+            outcomes.append(_failed(image, NO_COUNT, matches))
             continue
         outcome = ImageOutcome(
             file=image.file,
@@ -148,9 +144,13 @@ def _run_pipeline(
         outcomes.append(outcome)
 
     succeeded = [o for o in outcomes if o.predicted_count is not None]
-    counts = count_metrics(
-        [o.true_count for o in succeeded], [o.predicted_count or 0 for o in succeeded]
+    counts = asdict(
+        count_metrics(
+            [o.true_count for o in succeeded], [o.predicted_count or 0 for o in succeeded]
+        )
     )
+    # Count metrics cover processed images only; coverage says how many that was.
+    counts["coverage"] = round(len(succeeded) / len(outcomes), 4) if outcomes else 0.0
     latency = latency_metrics([o.total_ms for o in succeeded if o.total_ms is not None])
     return PipelineReport(
         pipeline_id=pipeline_id,
@@ -159,11 +159,18 @@ def _run_pipeline(
         slot=used_slot,
         images=len(outcomes),
         failed=len(outcomes) - len(succeeded),
-        count=asdict(counts),
+        count=counts,
         detection=asdict(detection_metrics(matches, iou_threshold)) if matches else None,
         latency=asdict(latency) if latency else None,
         per_image=outcomes,
     )
+
+
+def _failed(image: LabelledImage, code: str, matches: list[MatchResult]) -> ImageOutcome:
+    """Record a failed image; its labelled boxes count as missed detections."""
+    if image.objects is not None:
+        matches.append(MatchResult(0, 0, len(image.objects)))
+    return ImageOutcome(file=image.file, true_count=image.true_count, error_code=code)
 
 
 def _default_slot(response: ProcessResponse) -> str | None:
@@ -198,6 +205,13 @@ def _summary(report: BenchmarkReport) -> str:
     return "\n".join(lines)
 
 
+def _unit_interval(text: str) -> float:
+    value = float(text)
+    if not 0 < value <= 1:
+        raise argparse.ArgumentTypeError("must be in (0, 1]")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Benchmark pipelines on a labelled dataset.")
     parser.add_argument("--dataset", type=Path, required=True, help="Folder with labels.json.")
@@ -207,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pipelines-dir", type=Path, help="Overrides VP_PIPELINES_DIR.")
     parser.add_argument("--overrides", default="{}", help="JSON: {step_id: {param: value}}.")
     parser.add_argument("--slot", help="Objects slot to evaluate (default: first count).")
-    parser.add_argument("--iou", type=float, default=0.5, help="IoU threshold for boxes.")
+    parser.add_argument("--iou", type=_unit_interval, default=0.5, help="IoU threshold (0-1].")
     parser.add_argument("--output", type=Path, help="Write the full JSON report here.")
     args = parser.parse_args(argv)
 
@@ -217,7 +231,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         service = build_service(settings)
         dataset = Dataset.load(args.dataset)
-        overrides = json.loads(args.overrides)
+        overrides = ProcessRequest.model_validate(
+            {"pipeline_id": "check", "overrides": json.loads(args.overrides)}
+        ).overrides
+        for pipeline_id in args.pipeline:
+            service.catalog.get(pipeline_id)  # unknown ids fail here, not on every image
         report = run_benchmark(
             service,
             dataset,
@@ -226,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
             slot=args.slot,
             iou_threshold=args.iou,
         )
-    except (EngineError, json.JSONDecodeError) as exc:
+    except (EngineError, json.JSONDecodeError, ValidationError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
