@@ -353,22 +353,48 @@ Mỗi milestone kết thúc khi test pass và có báo cáo. Làm tuần tự t�
 - **Scope:** `count.contour`, `count.components`, `count.watershed`, `count.area_estimate`, `count.slots` (nếu use case có khay). Lọc theo area, circularity, aspect.
 - **Tests:** ảnh tổng hợp có N vật: tách rời, chạm nhau, nền gradient, nhiễu. Assert count chính xác theo từng kịch bản và ghi rõ kịch bản nào phương pháp **được phép sai**. Thêm ảnh thật nếu đã có.
 - **Acceptance:** bảng kết quả từng phương pháp × kịch bản.
+- **Trạng thái (2026-12-01):** đã làm xong (commit `18b835f`), sau đó sửa theo review (`b4052a0`). So với kế hoạch:
+  - Làm `count.contours`, `count.distance_peaks` (thay cho `count.watershed`) và `count.area_estimate`. Bỏ `count.components` vì blob giờ chính là connected component, nên `count.contours` đã đếm theo component. Hoãn `count.slots` tới khi có use case khay thật.
+  - `distance_peaks` dùng hạt giống là đỉnh của distance map; pixel thuộc về hạt giống gần nhất; hai mảnh được gộp khi "cổ" giữa chúng không đủ sâu (`separation`).
+  - Đã kiểm chứng đúng trên: elip xoay, chữ nhật xoay, vòng đệm, chữ C, chữ L, vật nằm trong lỗ, chuỗi đĩa chạm nhau.
+  - Giới hạn: cụm chồng lấn nhiều (khoảng 20% đường kính trở lên) bị gộp thành 1; khi đó dùng `area_estimate`.
+  - Thêm `enhance.flatten_background` (chuyển từ M1 sang).
+  - Quy ước kết quả: bbox phủ trọn pixel, area là số pixel (không tính lỗ), toạ độ theo ảnh gốc.
 
 ### M4 — Evaluation CLI (MVP 6)
 - **Scope:** `evaluation/metrics.py` (count MAE/accuracy, IoU, precision/recall/F1 theo IoU threshold), `benchmark.py`: chạy pipeline trên thư mục ảnh + nhãn JSON, xuất báo cáo, đo latency p50/p95.
 - **Tests:** metric trên dữ liệu tính tay.
 - **Acceptance:** so sánh được các pipeline counting trên cùng dataset bằng một lệnh.
 - *Lý do đặt trước M5:* cần đo trước khi đưa AI vào để so sánh có căn cứ.
+- **Trạng thái (2026-12-01):** đã làm xong (`c6bae31`, sửa sau review ở `19d13b3`). Chi tiết:
+  - Có CLI `vision-benchmark` và dataset dạng `labels.json`.
+  - Ảnh lỗi được tính là bỏ sót box, kèm chỉ số `coverage`.
+  - Có warm-up không tính giờ trước khi đo latency.
+  - Matching box là greedy theo IoU (đã ghi rõ trong docstring), có thể không tối ưu trong vài ca box chồng nhau. Chưa dùng `supervision` vì chưa cần mAP.
 
 ### M5 — Model runtime + Detection (MVP 2, phần 2)
 - **Scope:** `runtime/` (ModelSpec, OnnxModel, ModelStore, provider selection, sha256), `detect.onnx` (letterbox, decode, NMS, map tọa độ), `count.from_objects`.
 - **Deps:** onnxruntime.
 - **Tests:** decode và NMS với tensor giả (xác định); model ONNX nhỏ sinh trong test để kiểm tra load và I/O; integration test với model thật đánh dấu `@pytest.mark.model`.
 - **Acceptance:** chạy pipeline detection + counting và benchmark so với M3. Phụ thuộc D8.
+- **Trạng thái (2026-12-01):** code xong (`7806218`); **chưa kiểm chứng với model thật**. Chi tiết:
+  - Có `ExecutionContext` truyền `ModelStore` cho operation.
+  - `detect.onnx` hỗ trợ output kiểu `yolo` và `detr`; dùng `objects.filter` (thay cho `count.from_objects`) để lọc theo nhãn.
+  - `model_id` sai bị phát hiện ngay lúc compile pipeline.
+  - Test dùng model ONNX sinh ra có output cố định; chưa có test `@pytest.mark.model` với model thật.
+  - Chưa có tiling cho vật nhỏ (`supervision.InferenceSlicer`): chỉ thêm khi benchmark cho thấy cần.
 
 ### M6 — Basic defect detection (MVP 3)
 - **Scope:** `defect.rules` (blob/color trong ROI), `defect.template_diff` (căn chỉnh ECC/ORB + homography, absdiff, threshold, blob → `objects[kind=defect]`).
 - **Tests:** ảnh chuẩn + ảnh có lỗi tổng hợp (vết, thiếu chi tiết, lệch vị trí nhỏ); assert phát hiện đúng vùng (IoU) và không báo lỗi trên ảnh tốt đã dịch hoặc xoay nhẹ.
+- **Trạng thái (2026-12-01):** đã làm xong (`c1358ab`). Chi tiết:
+  - `defect.rules` kiểm tra độ phủ của từng vùng trên mask.
+  - `defect.template_diff` căn chỉnh ảnh bằng ECC (chỉ xoay + dịch, chưa dùng homography), chuẩn hoá độ sáng rồi lấy hiệu so với ảnh chuẩn.
+  - Ảnh chuẩn nằm trong `config/references`, tên file bị giới hạn trong thư mục này.
+  - Engine không kết luận đạt/không đạt; quyết định đó thuộc phía C#.
+
+### Kiểm thử trên Kaggle
+Xem [kaggle-testing.md](kaggle-testing.md). Quy trình: clone từ Git, dựng môi trường bằng `scripts/bootstrap.sh`, chạy pytest, chạy `vision-benchmark`, rồi chuyển sang `onnxruntime-gpu`. **Chưa chạy thử trên Kaggle.**
 
 ### Sau MVP (theo nhu cầu thực tế)
 Anomaly detection ONNX → batch/video + job async → camera/RTSP → classification/segmentation → measurement có calibration → OCR → Docker.

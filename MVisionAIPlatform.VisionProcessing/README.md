@@ -76,7 +76,10 @@ labels: [part, screw]
   outputs: { objects: parts }
 ```
 
-- Model được load lazy ở lần dùng đầu tiên. File thiếu, sai sha256 hoặc sai kích thước input sẽ trả 503 `MODEL_UNAVAILABLE`.
+- Model được load lazy ở lần dùng đầu tiên. Lỗi cấu hình (file thiếu, sai sha256, sai kích thước hoặc kiểu input, output không đúng định dạng) trả 500 `CONFIGURATION_INVALID`. Client không nên retry lỗi này; phải sửa cấu hình rồi restart engine, vì lỗi load được ghi nhớ. Chỉ lỗi khi đang chạy inference mới trả 503 `MODEL_UNAVAILABLE`.
+- DETR: nếu không phân biệt được tensor boxes và logits qua shape (ví dụ đúng 4 nhãn), khai báo tên output: `outputs: { boxes: dets, logits: labels }`. Model kiểu RF-DETR có thể có thêm một kênh "no-object", và kênh đó cũng cần một nhãn trong `labels`. RF-DETR thường resize kiểu stretch và chuẩn hoá theo mean/std ImageNet, nên cần đặt `letterbox: false` cùng `mean`/`std` tương ứng.
+- YOLO: chỉ hỗ trợ output mặc định của exporter YOLOv8/YOLO11 (`[1, 4+C, N]`, không gồm NMS). Các biến thể export kèm NMS/end-to-end, YOLOv5 (có objectness) và model segmentation sẽ bị từ chối với lỗi cấu hình.
+- `classes` lọc theo nhãn trước NMS/top-k; nhãn không tồn tại trả 422. Box nằm hoàn toàn trong vùng padding của letterbox bị bỏ.
 - `model_id` sai bị phát hiện ngay lúc compile pipeline; với pipeline trong catalog thì phát hiện lúc khởi động.
 - Box được map ngược qua letterbox và mọi bước crop/resize trước đó, nên toạ độ trả về là toạ độ ảnh gốc.
 - GPU: đặt `VP_ONNX_PROVIDERS='["CUDAExecutionProvider", "CPUExecutionProvider"]'` và cài `onnxruntime-gpu` thay cho `onnxruntime`. Provider nào không có trên máy sẽ được bỏ qua và lùi về CPU.
@@ -98,7 +101,12 @@ labels: [part, screw]
 
 - Mọi lỗi tìm được là object có `kind: "defect"`, toạ độ theo ảnh gốc.
 - Engine không kết luận đạt/không đạt; phía C# quyết định dựa trên số lượng và vị trí lỗi.
-- `template_diff` cần chi tiết được đặt ở vị trí lặp lại được và ánh sáng ổn định. Ảnh đồng màu, không có chi tiết thì không căn chỉnh được và trả 422 `IMAGE_INVALID`.
+- `template_diff` cần chi tiết được đặt ở vị trí lặp lại được và ánh sáng ổn định.
+  - Ảnh không căn chỉnh được, hoặc căn chỉnh xong vẫn khác ảnh chuẩn quá nhiều (`min_alignment`, mặc định hệ số tương quan 0.7), trả 422 `IMAGE_INVALID` thay vì báo lỗi giả.
+  - Chỉ so sánh vùng mà ảnh thật sự phủ tới sau căn chỉnh, nên viền ảnh không sinh lỗi giả.
+  - `max_defects` (mặc định 100) giới hạn số object trả về; `count` vẫn là tổng số vùng khác biệt.
+  - `open_size` (mặc định 3) xoá các khác biệt mảnh hơn 3 px. Đặt 1 để giữ vết xước mảnh, nhưng khi chi tiết bị xoay thì vết 1–2 px bị nội suy làm mờ và không còn phân biệt được.
+  - `min_area` và `area_px` tính theo pixel của ảnh chuẩn; `area` của object tính theo pixel ảnh gốc.
 - Nếu chi tiết thay đổi nhiều giữa các mẫu, nên dùng anomaly detection (sau MVP).
 
 ## Đánh giá pipeline (M4)
