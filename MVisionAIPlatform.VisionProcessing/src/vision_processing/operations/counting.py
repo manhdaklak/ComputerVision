@@ -105,7 +105,7 @@ class _Shape:
         )
 
 
-def _outer_contours(binary: NDArray[np.uint8]) -> list[Contour]:
+def outer_contours(binary: NDArray[np.uint8]) -> list[Contour]:
     contours, _ = cv2.findContours(binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     return list(contours)
 
@@ -123,7 +123,7 @@ def count_contours(mask: ImageFrame, params: ContourCountParams) -> ObjectSet:
     """One object per outer contour of the mask. Touching objects merge into one."""
     shapes = [
         _Shape.measure(contour, mask.width, mask.height)
-        for contour in _outer_contours(_binary(mask))
+        for contour in outer_contours(_binary(mask))
     ]
     objects = [shape.to_object(mask, params.label) for shape in shapes if shape.passes(params)]
     return ObjectSet(reading_order(objects), len(objects), "count.contours@1", params.label)
@@ -151,7 +151,7 @@ def count_distance_peaks(mask: ImageFrame, params: DistancePeaksParams) -> Objec
     """
     binary = _binary(mask)
     objects: list[DetectedObject] = []
-    for blob in _outer_contours(binary):
+    for blob in outer_contours(binary):
         if cv2.contourArea(blob) < params.min_area:
             continue
         for piece in _split_blob(binary, blob, params):
@@ -194,7 +194,7 @@ def _split_blob(
     pieces: list[Contour] = []
     for label in np.unique(nearest[region > 0]):
         piece = ((nearest == label) & (region > 0)).astype(np.uint8)
-        pieces.extend(contour + offset for contour in _outer_contours(piece))
+        pieces.extend(contour + offset for contour in outer_contours(piece))
     return pieces
 
 
@@ -222,7 +222,7 @@ def count_area_estimate(mask: ImageFrame, params: AreaEstimateParams) -> ObjectS
         shape
         for shape in (
             _Shape.measure(contour, mask.width, mask.height)
-            for contour in _outer_contours(_binary(mask))
+            for contour in outer_contours(_binary(mask))
         )
         if shape.area >= params.min_area and not (params.exclude_border and shape.touches_border)
     ]

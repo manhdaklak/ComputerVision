@@ -31,6 +31,7 @@ class Settings(BaseSettings):
 
     pipelines_dir: Path = Path("config/pipelines")
     models_dir: Path = Path("config/models")
+    references_dir: Path = Path("config/references")
     # Preference order; unavailable providers are skipped. On a CUDA machine (e.g. Kaggle)
     # set VP_ONNX_PROVIDERS='["CUDAExecutionProvider", "CPUExecutionProvider"]'.
     onnx_providers: list[str] = Field(default_factory=lambda: ["CPUExecutionProvider"])

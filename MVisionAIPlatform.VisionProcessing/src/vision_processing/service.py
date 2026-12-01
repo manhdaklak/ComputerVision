@@ -41,6 +41,7 @@ from vision_processing.pipeline import (
     compile_pipeline,
     run_pipeline,
 )
+from vision_processing.runtime.references import ReferenceStore
 from vision_processing.runtime.store import ModelStore
 from vision_processing.settings import Settings
 
@@ -56,6 +57,7 @@ class ProcessingService:
         timeout_seconds: float,
         allow_inline_pipelines: bool = True,
         models: ModelStore | None = None,
+        references: ReferenceStore | None = None,
     ) -> None:
         self.registry = registry
         self.catalog = catalog
@@ -63,7 +65,7 @@ class ProcessingService:
         self.timeout_seconds = timeout_seconds
         self.allow_inline_pipelines = allow_inline_pipelines
         self.models = models
-        self.context = ExecutionContext(models=models)
+        self.context = ExecutionContext(models=models, references=references)
         self._model_ids = models.model_ids if models is not None else frozenset()
 
     def process(
@@ -210,6 +212,7 @@ def build_service(settings: Settings) -> ProcessingService:
         registry=registry,
         catalog=PipelineCatalog.load(settings.pipelines_dir, registry, models.model_ids),
         models=models,
+        references=ReferenceStore(settings.references_dir),
         limits=ImageLimits(
             max_bytes=settings.max_image_bytes, max_pixels=settings.max_image_pixels
         ),

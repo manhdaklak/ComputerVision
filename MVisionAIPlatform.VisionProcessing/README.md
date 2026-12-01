@@ -83,6 +83,24 @@ labels: [part, screw]
 - **Chưa kiểm chứng với model thật.** Định dạng output `detr` dựa trên cách các exporter kiểu RF-DETR thường xuất; cần đối chiếu với file `.onnx` thật trước khi dùng. Hiện test chỉ dùng model ONNX sinh ra có output cố định.
 - File `*.onnx` không được commit (đã nằm trong `.gitignore`).
 
+## Phát hiện lỗi cơ bản (M6)
+
+| Operation | Dùng khi | Đầu ra |
+|---|---|---|
+| `defect.rules@1` | Kiểm tra có/thiếu chi tiết theo vùng cố định trên mask: `min_fill` (phải có) hoặc `max_fill` (phải trống) | Slot `objects`, mỗi vùng vi phạm là một object, kèm `attributes.reason` = `missing` hoặc `excess` |
+| `defect.template_diff@1` | So với ảnh chuẩn trong `config/references/` (`VP_REFERENCES_DIR`): căn chỉnh ECC (xoay + dịch), chuẩn hoá độ sáng, lấy hiệu ảnh, threshold | Slot `defects`, mỗi vùng khác biệt là một object |
+
+```yaml
+- id: inspect
+  op: defect.template_diff@1
+  params: { reference: golden-part.png, threshold: 40, min_area: 30 }
+```
+
+- Mọi lỗi tìm được là object có `kind: "defect"`, toạ độ theo ảnh gốc.
+- Engine không kết luận đạt/không đạt; phía C# quyết định dựa trên số lượng và vị trí lỗi.
+- `template_diff` cần chi tiết được đặt ở vị trí lặp lại được và ánh sáng ổn định. Ảnh đồng màu, không có chi tiết thì không căn chỉnh được và trả 422 `IMAGE_INVALID`.
+- Nếu chi tiết thay đổi nhiều giữa các mẫu, nên dùng anomaly detection (sau MVP).
+
 ## Đánh giá pipeline (M4)
 
 So sánh các pipeline trên bộ ảnh có nhãn, đi qua cùng `ProcessingService` mà API dùng:

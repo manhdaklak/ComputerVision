@@ -22,6 +22,8 @@ EXPECTED_KEYS = {
     "count.area_estimate@1",
     "count.contours@1",
     "count.distance_peaks@1",
+    "defect.rules@1",
+    "defect.template_diff@1",
     "detect.onnx@1",
     "enhance.flatten_background@1",
     "enhance.clahe@1",

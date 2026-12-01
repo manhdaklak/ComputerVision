@@ -50,6 +50,7 @@ def default_registry() -> OperationRegistry:
     # Imported here so the registry module does not depend on every operation module.
     from vision_processing.operations import (
         counting,
+        defects,
         detection,
         preprocess,
         segment,
@@ -63,5 +64,6 @@ def default_registry() -> OperationRegistry:
             *segment.OPERATIONS,
             *counting.OPERATIONS,
             *detection.OPERATIONS,
+            *defects.OPERATIONS,
         ]
     )

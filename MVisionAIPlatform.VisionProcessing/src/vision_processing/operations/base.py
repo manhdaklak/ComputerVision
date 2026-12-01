@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from vision_processing.errors import EngineError, InputValidationError, OperationError
 from vision_processing.imaging.frame import ImageFrame
 from vision_processing.objects import ObjectSet
+from vision_processing.runtime.references import ReferenceStore
 from vision_processing.runtime.store import ModelStore
 
 
@@ -48,6 +49,7 @@ class ExecutionContext:
     """Shared resources an operation may need beyond its inputs and params."""
 
     models: ModelStore | None = None
+    references: ReferenceStore | None = None
 
 
 class ModelParams(OperationParams):

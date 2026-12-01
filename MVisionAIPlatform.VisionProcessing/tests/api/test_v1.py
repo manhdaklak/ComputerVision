@@ -247,7 +247,7 @@ def test_operations_endpoint_describes_ports_and_params(client: TestClient) -> N
     crop = operations["image.crop@1"]
     assert crop["inputs"] == [{"name": "image", "kind": "image"}]
     assert set(crop["params_schema"]["required"]) == {"x", "y", "width", "height"}
-    assert len(operations) == 17
+    assert len(operations) == 19
 
 
 def test_pipeline_endpoints(client: TestClient) -> None:
