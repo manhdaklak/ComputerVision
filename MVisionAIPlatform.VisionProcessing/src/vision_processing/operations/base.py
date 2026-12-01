@@ -1,13 +1,14 @@
 """Operation specification: the single abstraction for every processing step.
 
-An operation is a plain function plus metadata. It reads named inputs and returns named
-outputs, so the pipeline (M2) can wire steps together without knowing what they do.
+An operation is a plain function plus metadata. It reads named, typed inputs and returns
+named, typed outputs, so the pipeline can validate wiring before running anything.
 Capability (``category``) is metadata only; there is no separate capability layer.
 """
 
 import functools
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 
 import cv2
@@ -23,6 +24,22 @@ class OperationParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
 
+class PortKind(StrEnum):
+    """Kind of value flowing between steps. New kinds arrive with the operations using them."""
+
+    IMAGE = "image"
+
+    @property
+    def python_type(self) -> type:
+        return {PortKind.IMAGE: ImageFrame}[self]
+
+
+@dataclass(frozen=True, slots=True)
+class Port:
+    name: str
+    kind: PortKind
+
+
 type OperationFunction = Callable[[Mapping[str, Any], Any], dict[str, Any]]
 
 
@@ -33,8 +50,8 @@ class OperationSpec:
     category: str
     description: str
     params_model: type[OperationParams]
-    inputs: tuple[str, ...]
-    outputs: tuple[str, ...]
+    inputs: tuple[Port, ...]
+    outputs: tuple[Port, ...]
     function: OperationFunction
 
     @property
@@ -62,20 +79,45 @@ class OperationSpec:
             params = self.parse_params(params)
         elif not isinstance(params, self.params_model):
             raise TypeError(f"{self.key} expects {self.params_model.__name__}.")
-        missing = [name for name in self.inputs if name not in inputs]
-        if missing:
-            raise InputValidationError(
-                f"Operation {self.key} is missing inputs.",
-                details={"operation": self.key, "missing": missing},
-            )
+        self._check_inputs(inputs)
         try:
-            return self.function(inputs, params)
+            outputs = self.function(inputs, params)
         except EngineError:
             raise
         except cv2.error as exc:
             raise OperationError(
                 f"Operation {self.key} failed in OpenCV.", details={"operation": self.key}
             ) from exc
+        self._check_outputs(outputs)
+        return outputs
+
+    def _check_inputs(self, inputs: Mapping[str, Any]) -> None:
+        missing = [port.name for port in self.inputs if port.name not in inputs]
+        if missing:
+            raise InputValidationError(
+                f"Operation {self.key} is missing inputs.",
+                details={"operation": self.key, "missing": missing},
+            )
+        for port in self.inputs:
+            if not isinstance(inputs[port.name], port.kind.python_type):
+                raise InputValidationError(
+                    f"Operation {self.key} expects input '{port.name}' to be {port.kind}.",
+                    details={"operation": self.key, "port": port.name},
+                )
+
+    def _check_outputs(self, outputs: Mapping[str, Any]) -> None:
+        # A mismatch here is a bug in the operation, not a caller error.
+        declared = {port.name: port.kind for port in self.outputs}
+        if set(outputs) != set(declared) or any(
+            not isinstance(outputs[name], kind.python_type) for name, kind in declared.items()
+        ):
+            raise OperationError(
+                f"Operation {self.key} returned outputs that do not match its declaration.",
+                details={"operation": self.key},
+            )
+
+
+_IMAGE_PORT = Port("image", PortKind.IMAGE)
 
 
 def image_operation[P: OperationParams](
@@ -90,13 +132,7 @@ def image_operation[P: OperationParams](
     def decorate(fn: Callable[[ImageFrame, P], ImageFrame]) -> OperationSpec:
         @functools.wraps(fn)
         def run(inputs: Mapping[str, Any], parsed: P) -> dict[str, Any]:
-            frame = inputs["image"]
-            if not isinstance(frame, ImageFrame):
-                raise InputValidationError(
-                    f"Operation {name}@{version} expects an image input.",
-                    details={"operation": f"{name}@{version}"},
-                )
-            return {"image": fn(frame, parsed)}
+            return {"image": fn(inputs["image"], parsed)}
 
         return OperationSpec(
             name=name,
@@ -104,8 +140,8 @@ def image_operation[P: OperationParams](
             category=category,
             description=(fn.__doc__ or "").strip(),
             params_model=params,
-            inputs=("image",),
-            outputs=("image",),
+            inputs=(_IMAGE_PORT,),
+            outputs=(_IMAGE_PORT,),
             function=run,
         )
 

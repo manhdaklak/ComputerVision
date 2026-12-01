@@ -11,6 +11,8 @@ from vision_processing.operations import (
     OperationParams,
     OperationRegistry,
     OperationSpec,
+    Port,
+    PortKind,
     default_registry,
 )
 from vision_processing.operations.transform import CropParams, crop
@@ -37,8 +39,8 @@ def _spec(name: str = "test.op", version: int = 1, function: Any = None) -> Oper
         category="test",
         description="test",
         params_model=OperationParams,
-        inputs=("image",),
-        outputs=("image",),
+        inputs=(Port("image", PortKind.IMAGE),),
+        outputs=(Port("image", PortKind.IMAGE),),
         function=function or (lambda inputs, params: dict(inputs)),
     )
 
@@ -104,7 +106,7 @@ def test_execute_accepts_parsed_params_of_the_right_type_only() -> None:
 def test_missing_or_wrong_input_is_a_caller_error() -> None:
     with pytest.raises(InputValidationError, match="missing inputs"):
         crop.execute({}, {"x": 0, "y": 0, "width": 1, "height": 1})
-    with pytest.raises(InputValidationError, match="expects an image"):
+    with pytest.raises(InputValidationError, match="expects input 'image' to be image"):
         crop.execute({"image": "not a frame"}, {"x": 0, "y": 0, "width": 1, "height": 1})
 
 
@@ -112,8 +114,19 @@ def test_opencv_failures_become_operation_errors() -> None:
     def broken(inputs: Mapping[str, Any], params: OperationParams) -> dict[str, Any]:
         raise cv2.error("simulated OpenCV failure")
 
+    frame = gray_frame(np.zeros((4, 4), dtype=np.uint8))
+
     with pytest.raises(OperationError) as caught:
-        _spec(function=broken).execute({"image": None})
+        _spec(function=broken).execute({"image": frame})
 
     assert caught.value.details == {"operation": "test.op@1"}
     assert isinstance(caught.value.__cause__, cv2.error)
+
+
+@pytest.mark.parametrize("returned", [{}, {"image": "not a frame"}, {"image": None, "extra": 1}])
+def test_outputs_not_matching_the_declaration_are_operation_errors(returned: dict) -> None:
+    frame = gray_frame(np.zeros((4, 4), dtype=np.uint8))
+    spec = _spec(function=lambda inputs, params: returned)
+
+    with pytest.raises(OperationError, match="do not match"):
+        spec.execute({"image": frame})

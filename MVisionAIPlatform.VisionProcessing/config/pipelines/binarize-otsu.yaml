@@ -1,0 +1,28 @@
+# Separates bright parts from a darker background and cleans the mask.
+# The enhanced gray image is kept in its own slot so it can be returned for inspection.
+id: binarize-otsu
+version: 1
+description: Gray, local contrast, light denoise, Otsu threshold, open to remove specks.
+steps:
+  - id: gray
+    op: color.convert@1
+    params: { to: gray }
+  - id: contrast
+    op: enhance.clahe@1
+    params: { clip_limit: 2.0, tile_grid: 8 }
+    outputs: { image: enhanced }
+  - id: smooth
+    op: filter.blur@1
+    params: { method: median, kernel_size: 3 }
+    inputs: { image: enhanced }
+    outputs: { image: mask }
+  - id: threshold
+    op: segment.threshold@1
+    params: { method: otsu }
+    inputs: { image: mask }
+    outputs: { image: mask }
+  - id: clean
+    op: morph.apply@1
+    params: { operation: open, kernel_size: 3 }
+    inputs: { image: mask }
+    outputs: { image: mask }

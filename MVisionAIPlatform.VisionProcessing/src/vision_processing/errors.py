@@ -23,6 +23,12 @@ class InputValidationError(EngineError):
     code = "REQUEST_INVALID"
 
 
+class NotFoundError(EngineError):
+    """A named resource (pipeline, operation) does not exist."""
+
+    code = "NOT_FOUND"
+
+
 class ImageError(EngineError):
     """The supplied image cannot be decoded or violates input limits."""
 

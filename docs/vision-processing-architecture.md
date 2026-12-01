@@ -340,6 +340,14 @@ Mỗi milestone kết thúc khi test pass và có báo cáo. Làm tuần tự t�
 - **Scope:** `pipeline/` (load YAML/inline, validate slot, runner, timing, deadline), `results.py`, `POST /v1/process`, `GET /v1/operations`, `GET /v1/pipelines`, middleware correlation id, semaphore.
 - **Tests:** pipeline thiếu slot bị từ chối lúc load; lỗi giữa chừng trả đúng code và tên step; API test end-to-end với ảnh tổng hợp; snapshot JSON Schema của response.
 - **Acceptance:** gọi được bằng curl/Swagger với pipeline preprocessing. Có file OpenAPI để C# dùng sinh client.
+- **Trạng thái (2026-12-01):** đã làm xong, 195 test pass. Có các điểm khác so với kế hoạch:
+  - Contract nằm ở `contracts.py` (thay cho `results.py`), dùng chung cho service và API. Response hiện chỉ gồm những gì M2 tạo ra (thông tin ảnh, các step, timing, ảnh trả về). Các mục `objects`, `counts`, `measurements` sẽ được thêm dần theo kiểu additive từ M3.
+  - Port có kiểu (`PortKind.IMAGE`). Pipeline được compile và validate trước khi decode ảnh. Catalog YAML bắt buộc ghim version operation; file sai thì server không khởi động.
+  - Upload bị giới hạn theo `Content-Length` (413/411) trước khi FastAPI nhận body.
+  - Concurrency dùng semaphore không xếp hàng: vượt giới hạn trả 503 kèm `Retry-After`. Giới hạn này tính theo từng process, nên nhiều worker uvicorn sẽ nhân lên.
+  - OpenAPI được bổ sung thêm `ProcessRequest` (part JSON trong form), `ProblemDetails`, và `operationId` đặt tay (`process`, `listOperations`…). **Chưa chạy thử NSwag/Kiota thật.**
+  - Giới hạn pixel của ảnh đầu ra trong transform vẫn là hằng số `MAX_OUTPUT_PIXELS`, chưa lấy từ Settings, vì operation chưa có context. Sẽ xem lại khi một operation thực sự cần context, ví dụ model ở M5.
+  - Có `VP_ALLOW_INLINE_PIPELINES` để tắt pipeline inline khi chạy production.
 
 ### M3 — Counting traditional (MVP 2, phần 1)
 - **Scope:** `count.contour`, `count.components`, `count.watershed`, `count.area_estimate`, `count.slots` (nếu use case có khay). Lọc theo area, circularity, aspect.

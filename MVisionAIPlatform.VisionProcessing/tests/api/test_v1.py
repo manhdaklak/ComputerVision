@@ -1,0 +1,314 @@
+import asyncio
+import base64
+import json
+import re
+from typing import Any
+
+import cv2
+import numpy as np
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from paths import TESTS_DIR
+from synthetic import encode
+
+from vision_processing.api.app import create_app
+from vision_processing.errors import ConfigurationError
+from vision_processing.settings import Settings
+
+
+def scene() -> np.ndarray:
+    """200x120 gray image; the 100x60 centre crop holds one bright 20x10 block."""
+    image = np.full((120, 200), 30, dtype=np.uint8)
+    image[50:60, 80:100] = 220
+    return image
+
+
+def post(client: TestClient, request: dict[str, Any] | str, image: bytes | None = None) -> Any:
+    payload = request if isinstance(request, str) else json.dumps(request)
+    files = {"image": ("scene.png", image if image is not None else encode(scene()), "image/png")}
+    return client.post("/v1/process", data={"request": payload}, files=files)
+
+
+def decode_returned(body: dict[str, Any], slot: str) -> np.ndarray:
+    [item] = [img for img in body["images"] if img["slot"] == slot]
+    raw = np.frombuffer(base64.b64decode(item["data"]), dtype=np.uint8)
+    return cv2.imdecode(raw, cv2.IMREAD_UNCHANGED)
+
+
+def test_catalog_pipeline_returns_structured_result(client: TestClient) -> None:
+    response = post(
+        client,
+        {"pipeline_id": "crop-threshold", "options": {"return_images": ["mask", "image"]}},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["request_id"] == response.headers["X-Request-ID"]
+    assert body["status"] == "succeeded"
+    assert body["image"] == {
+        "format": "PNG",
+        "width": 200,
+        "height": 120,
+        "channels": 1,
+        "size_bytes": len(encode(scene())),
+    }
+    assert body["pipeline"] == {
+        "id": "crop-threshold",
+        "version": 3,
+        "source": "catalog",
+        "overridden": False,
+    }
+    assert [(s["id"], s["operation"]) for s in body["steps"]] == [
+        ("roi", "image.crop@1"),
+        ("binarize", "segment.threshold@1"),
+    ]
+    assert body["timing"]["total_ms"] >= body["timing"]["pipeline_ms"]
+
+    expected = np.zeros((60, 100), dtype=np.uint8)
+    expected[20:30, 30:50] = 255
+    assert np.array_equal(decode_returned(body, "mask"), expected)
+    assert np.array_equal(decode_returned(body, "image"), scene()[30:90, 50:150])
+
+
+def test_inline_pipeline_reports_pinned_versions(client: TestClient) -> None:
+    response = post(client, {"pipeline": {"id": "adhoc", "steps": [{"op": "filter.blur"}]}})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["pipeline"] == {
+        "id": "adhoc",
+        "version": 1,
+        "source": "inline",
+        "overridden": False,
+    }
+    assert body["steps"][0]["operation"] == "filter.blur@1"
+    assert body["images"] == []
+
+
+def test_overrides_change_the_result(client: TestClient) -> None:
+    response = post(
+        client,
+        {
+            "pipeline_id": "crop-threshold",
+            "overrides": {"binarize": {"value": 250}},
+            "options": {"return_images": ["mask"]},
+        },
+    )
+
+    assert response.status_code == 200
+    assert decode_returned(response.json(), "mask").max() == 0
+    assert response.json()["pipeline"]["overridden"] is True
+
+
+def test_duplicate_return_images_are_rejected(client: TestClient) -> None:
+    response = post(
+        client, {"pipeline_id": "crop-threshold", "options": {"return_images": ["mask", "mask"]}}
+    )
+
+    assert (response.status_code, response.json()["code"]) == (422, "REQUEST_INVALID")
+
+
+def test_inline_pipelines_can_be_disabled(settings: Settings) -> None:
+    locked = settings.model_copy(update={"allow_inline_pipelines": False})
+    client = TestClient(create_app(locked), raise_server_exceptions=False)
+
+    inline = post(client, {"pipeline": {"id": "x", "steps": [{"op": "filter.blur"}]}})
+    catalog = post(client, {"pipeline_id": "crop-threshold"})
+
+    assert (inline.status_code, inline.json()["code"]) == (422, "REQUEST_INVALID")
+    assert "disabled" in inline.json()["detail"]
+    assert catalog.status_code == 200
+
+
+def test_body_over_limit_is_rejected_before_parsing(settings: Settings) -> None:
+    # The limit is max_image_bytes plus 1 MiB of form overhead.
+    small = settings.model_copy(update={"max_image_bytes": 1000})
+    client = TestClient(create_app(small), raise_server_exceptions=False)
+    oversized = b"\0" * (1024 * 1024 + 2000)
+
+    response = post(client, {"pipeline_id": "crop-threshold"}, image=oversized)
+
+    assert response.status_code == 413
+    body = response.json()
+    assert body["code"] == "IMAGE_TOO_LARGE"
+    assert body["request_id"] == response.headers["X-Request-ID"]
+
+
+def test_body_without_content_length_is_refused(client: TestClient) -> None:
+    def chunks():  # type: ignore[no-untyped-def]
+        yield b"--x\r\n"
+
+    response = client.post(
+        "/v1/process",
+        content=chunks(),
+        headers={"Content-Type": "multipart/form-data; boundary=x"},
+    )
+
+    assert (response.status_code, response.json()["code"]) == (411, "HTTP_411")
+
+
+@pytest.mark.parametrize(
+    ("request_body", "code", "status"),
+    [
+        ("{not json", "REQUEST_INVALID", 422),
+        ({}, "REQUEST_INVALID", 422),
+        (
+            {"pipeline_id": "crop-threshold", "pipeline": {"id": "x", "steps": [{"op": "a"}]}},
+            "REQUEST_INVALID",
+            422,
+        ),
+        ({"pipeline_id": "missing"}, "NOT_FOUND", 404),
+        ({"pipeline_id": "crop-threshold", "overrides": {"nope": {}}}, "REQUEST_INVALID", 422),
+        (
+            {"pipeline_id": "crop-threshold", "overrides": {"binarize": {"value": 999}}},
+            "REQUEST_INVALID",
+            422,
+        ),
+        (
+            {"pipeline_id": "crop-threshold", "options": {"return_images": ["nope"]}},
+            "REQUEST_INVALID",
+            422,
+        ),
+        ({"pipeline": {"id": "x", "steps": [{"op": "no.such.op"}]}}, "REQUEST_INVALID", 422),
+    ],
+)
+def test_invalid_requests_are_rejected(
+    client: TestClient, request_body: dict[str, Any] | str, code: str, status: int
+) -> None:
+    response = post(client, request_body)
+
+    assert response.status_code == status
+    assert response.json()["code"] == code
+
+
+def test_request_errors_do_not_echo_input(client: TestClient) -> None:
+    response = post(client, {"pipeline_id": 12345678, "options": {"return_images": "SECRET"}})
+
+    assert response.status_code == 422
+    assert "SECRET" not in response.text
+    assert "12345678" not in response.text
+
+
+def test_undecodable_image_is_rejected(client: TestClient) -> None:
+    response = post(client, {"pipeline_id": "crop-threshold"}, image=b"garbage")
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "IMAGE_INVALID"
+
+
+def test_runtime_caller_error_names_the_step(client: TestClient) -> None:
+    response = post(client, {"pipeline_id": "crop-threshold"}, image=encode(scene()[:50, :50]))
+
+    assert response.status_code == 422
+    details = response.json()["details"]
+    assert (details["step"], details["operation"]) == ("roi", "image.crop@1")
+
+
+def test_image_over_byte_limit_is_rejected(settings: Settings) -> None:
+    small = settings.model_copy(update={"max_image_bytes": 100})
+    client = TestClient(create_app(small), raise_server_exceptions=False)
+
+    response = post(client, {"pipeline_id": "crop-threshold"})
+
+    assert response.status_code == 413
+    assert response.json()["code"] == "IMAGE_TOO_LARGE"
+
+
+def test_busy_engine_answers_503_with_retry_after(app: FastAPI) -> None:
+    app.state.limiter = asyncio.Semaphore(0)
+
+    response = post(
+        TestClient(app, raise_server_exceptions=False), {"pipeline_id": "crop-threshold"}
+    )
+
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "1"
+    assert response.json()["code"] == "BUSY"
+
+
+def test_time_budget_exceeded_answers_504(settings: Settings) -> None:
+    hurried = settings.model_copy(update={"processing_timeout_seconds": 1e-9})
+    client = TestClient(create_app(hurried), raise_server_exceptions=False)
+
+    response = post(client, {"pipeline_id": "crop-threshold"})
+
+    assert response.status_code == 504
+    body = response.json()
+    assert body["code"] == "TIMEOUT"
+    assert (body["details"]["step"], body["details"]["completed_steps"]) == ("roi", 0)
+
+
+def test_operations_endpoint_describes_ports_and_params(client: TestClient) -> None:
+    operations = {op["key"]: op for op in client.get("/v1/operations").json()}
+
+    crop = operations["image.crop@1"]
+    assert crop["inputs"] == [{"name": "image", "kind": "image"}]
+    assert set(crop["params_schema"]["required"]) == {"x", "y", "width", "height"}
+    assert len(operations) == 11
+
+
+def test_pipeline_endpoints(client: TestClient) -> None:
+    assert client.get("/v1/pipelines").json() == [
+        {
+            "id": "crop-threshold",
+            "version": 3,
+            "description": "Test pipeline with a named intermediate slot.",
+            "steps": 2,
+        }
+    ]
+    definition = client.get("/v1/pipelines/crop-threshold").json()
+    assert definition["steps"][0]["op"] == "image.crop@1"
+    missing = client.get("/v1/pipelines/missing")
+    assert (missing.status_code, missing.json()["code"]) == (404, "NOT_FOUND")
+
+
+def test_openapi_documents_the_process_contract(client: TestClient) -> None:
+    schema = client.get("/openapi.json").json()
+
+    components = schema["components"]["schemas"]
+    assert "/v1/process" in schema["paths"]
+    assert {"ProcessResponse", "ProcessRequest", "ProblemDetails"} <= set(components)
+    assert "HTTPValidationError" not in components
+
+    errors = schema["paths"]["/v1/process"]["post"]["responses"]["422"]["content"]
+    assert errors["application/problem+json"]["schema"]["$ref"].endswith("/ProblemDetails")
+
+    # Every reference must resolve, or client generators fail.
+    refs = re.findall(r'"\$ref": "#/components/schemas/([^"]+)"', json.dumps(schema))
+    assert set(refs) <= set(components)
+
+
+def test_openapi_types_the_request_part_and_names_operations(client: TestClient) -> None:
+    schema = client.get("/openapi.json").json()
+    paths = schema["paths"]
+    multipart = paths["/v1/process"]["post"]["requestBody"]["content"]["multipart/form-data"]
+
+    assert multipart["schema"]["$ref"].endswith("/ProcessForm")
+    form = schema["components"]["schemas"]["ProcessForm"]
+    assert form["properties"]["request"]["$ref"].endswith("/ProcessRequest")
+    assert multipart["encoding"]["request"]["contentType"] == "application/json"
+    assert not any(name.startswith("Body_") for name in schema["components"]["schemas"])
+
+    operation_ids = {
+        path: method_spec["operationId"]
+        for path, methods in paths.items()
+        if path.startswith("/v1/")
+        for method_spec in methods.values()
+    }
+    assert operation_ids == {
+        "/v1/process": "process",
+        "/v1/operations": "listOperations",
+        "/v1/pipelines": "listPipelines",
+        "/v1/pipelines/{pipeline_id}": "getPipeline",
+    }
+    # Only errors a route can return are declared.
+    assert "404" not in paths["/v1/operations"]["get"]["responses"]
+    assert "413" in paths["/v1/process"]["post"]["responses"]
+
+
+def test_invalid_pipeline_directory_stops_startup(settings: Settings) -> None:
+    broken = settings.model_copy(update={"pipelines_dir": TESTS_DIR / "no-such-dir"})
+
+    with pytest.raises(ConfigurationError):
+        create_app(broken)

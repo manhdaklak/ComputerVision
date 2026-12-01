@@ -1,0 +1,199 @@
+"""Processing use case: request + image bytes in, structured result out.
+
+Kept free of HTTP concerns so the same path serves the API, benchmarks and tests.
+"""
+
+import base64
+import logging
+import time
+
+import cv2
+
+from vision_processing.contracts import (
+    EncodedImage,
+    ImageInfo,
+    OperationInfo,
+    PipelineInfo,
+    PipelineSummary,
+    PortInfo,
+    ProcessRequest,
+    ProcessResponse,
+    StepResult,
+    Timing,
+)
+from vision_processing.errors import InputValidationError, OperationError
+from vision_processing.imaging.decode import ImageLimits, decode_image
+from vision_processing.imaging.frame import ColorSpace, ImageFrame
+from vision_processing.operations.base import PortKind
+from vision_processing.operations.preprocess import convert_color
+from vision_processing.operations.registry import OperationRegistry
+from vision_processing.pipeline import (
+    CompiledPipeline,
+    PipelineCatalog,
+    apply_overrides,
+    compile_pipeline,
+    run_pipeline,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class ProcessingService:
+    def __init__(
+        self,
+        registry: OperationRegistry,
+        catalog: PipelineCatalog,
+        limits: ImageLimits,
+        timeout_seconds: float,
+        allow_inline_pipelines: bool = True,
+    ) -> None:
+        self.registry = registry
+        self.catalog = catalog
+        self.limits = limits
+        self.timeout_seconds = timeout_seconds
+        self.allow_inline_pipelines = allow_inline_pipelines
+
+    def process(
+        self, data: bytes, request: ProcessRequest, *, request_id: str, correlation_id: str
+    ) -> ProcessResponse:
+        started = time.perf_counter()
+        deadline = time.monotonic() + self.timeout_seconds
+        # Everything that can be validated without pixels is checked before decoding.
+        pipeline, info = self._resolve_pipeline(request)
+        self._check_return_slots(pipeline, request.options.return_images)
+
+        decoded = decode_image(data, self.limits)
+        decode_ms = _elapsed_ms(started)
+
+        run = run_pipeline(pipeline, decoded.frame, deadline=deadline)
+        images = [_encode(slot, run.slots[slot]) for slot in request.options.return_images]
+
+        meta = decoded.metadata
+        response = ProcessResponse(
+            request_id=request_id,
+            correlation_id=correlation_id,
+            image=ImageInfo(
+                format=meta.format,
+                width=meta.width,
+                height=meta.height,
+                channels=meta.channels,
+                size_bytes=meta.size_bytes,
+            ),
+            pipeline=info,
+            steps=[
+                StepResult(
+                    id=step.id,
+                    index=step.index,
+                    operation=step.operation,
+                    duration_ms=step.duration_ms,
+                )
+                for step in run.steps
+            ],
+            timing=Timing(
+                decode_ms=decode_ms, pipeline_ms=run.duration_ms, total_ms=_elapsed_ms(started)
+            ),
+            images=images,
+        )
+        logger.info(
+            "processing completed",
+            extra={
+                "pipeline_id": info.id,
+                "pipeline_version": info.version,
+                "pipeline_source": info.source,
+                "steps": len(run.steps),
+                "image_width": meta.width,
+                "image_height": meta.height,
+                "total_ms": response.timing.total_ms,
+            },
+        )
+        return response
+
+    def list_operations(self) -> list[OperationInfo]:
+        return [
+            OperationInfo(
+                key=spec.key,
+                name=spec.name,
+                version=spec.version,
+                category=spec.category,
+                description=spec.description,
+                inputs=[PortInfo(name=p.name, kind=str(p.kind)) for p in spec.inputs],
+                outputs=[PortInfo(name=p.name, kind=str(p.kind)) for p in spec.outputs],
+                params_schema=spec.params_model.model_json_schema(),
+            )
+            for spec in self.registry
+        ]
+
+    def list_pipelines(self) -> list[PipelineSummary]:
+        return [
+            PipelineSummary(
+                id=entry.definition.id,
+                version=entry.definition.version,
+                description=entry.definition.description,
+                steps=len(entry.definition.steps),
+            )
+            for entry in self.catalog
+        ]
+
+    def _resolve_pipeline(self, request: ProcessRequest) -> tuple[CompiledPipeline, PipelineInfo]:
+        if request.pipeline_id is not None:
+            entry = self.catalog.get(request.pipeline_id)
+            compiled = (
+                compile_pipeline(
+                    apply_overrides(entry.definition, request.overrides),
+                    self.registry,
+                    require_pinned_versions=True,
+                )
+                if request.overrides
+                else entry.compiled
+            )
+            source = "catalog"
+        else:
+            assert request.pipeline is not None  # guaranteed by ProcessRequest validation
+            if not self.allow_inline_pipelines:
+                raise InputValidationError(
+                    "Inline pipelines are disabled on this engine; use a catalog pipeline_id."
+                )
+            compiled = compile_pipeline(
+                apply_overrides(request.pipeline, request.overrides), self.registry
+            )
+            source = "inline"
+        info = PipelineInfo(
+            id=compiled.id,
+            version=compiled.version,
+            source=source,
+            overridden=bool(request.overrides),
+        )
+        return compiled, info
+
+    @staticmethod
+    def _check_return_slots(pipeline: CompiledPipeline, slots: list[str]) -> None:
+        invalid = [slot for slot in slots if pipeline.slots.get(slot) is not PortKind.IMAGE]
+        if invalid:
+            raise InputValidationError(
+                "Requested images are not image slots of the pipeline.",
+                details={
+                    "invalid_slots": invalid,
+                    "image_slots": sorted(
+                        name for name, kind in pipeline.slots.items() if kind is PortKind.IMAGE
+                    ),
+                },
+            )
+
+
+def _encode(slot: str, frame: ImageFrame) -> EncodedImage:
+    # HSV/LAB bytes are meaningless as a picture, so they are shown as BGR.
+    if frame.color not in (ColorSpace.GRAY, ColorSpace.BGR):
+        frame = convert_color(frame, ColorSpace.BGR)
+    ok, buffer = cv2.imencode(".png", frame.data)
+    if not ok:
+        raise OperationError(f"Encoding slot '{slot}' as PNG failed.", details={"slot": slot})
+    return EncodedImage(
+        slot=slot,
+        width=frame.width,
+        height=frame.height,
+        data=base64.b64encode(buffer.tobytes()).decode("ascii"),
+    )
+
+
+def _elapsed_ms(started: float) -> float:
+    return round((time.perf_counter() - started) * 1000, 3)

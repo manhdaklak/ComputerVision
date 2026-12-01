@@ -22,6 +22,7 @@ from vision_processing.errors import (
     ImageTooLargeError,
     InputValidationError,
     ModelError,
+    NotFoundError,
     OperationError,
     ProcessingTimeoutError,
     ResourceBusyError,
@@ -32,6 +33,7 @@ SERVER_ERROR_DETAIL = "The request could not be processed."
 
 STATUS_BY_ERROR: dict[type[EngineError], HTTPStatus] = {
     InputValidationError: HTTPStatus.UNPROCESSABLE_CONTENT,
+    NotFoundError: HTTPStatus.NOT_FOUND,
     ImageError: HTTPStatus.UNPROCESSABLE_CONTENT,
     ImageTooLargeError: HTTPStatus.CONTENT_TOO_LARGE,
     OperationError: HTTPStatus.INTERNAL_SERVER_ERROR,
@@ -97,6 +99,17 @@ def problem_response(
 async def _engine_error(request: Request, exc: EngineError) -> Response:
     status = status_for(exc)
     log_fields = {"code": exc.code, "error_message": exc.message, "error_details": exc.details}
+    if isinstance(exc, ResourceBusyError):
+        # Expected back-pressure, not a fault: no traceback, and tell the caller when to retry.
+        logger.warning("engine busy", extra=log_fields)
+        return problem_response(
+            request, status, exc.code, exc.message, headers={"Retry-After": "1"}
+        )
+    if isinstance(exc, ProcessingTimeoutError):
+        # Engine-generated context only (step id, operation key), so it is safe to return
+        # and tells the caller which step ran out of time.
+        logger.warning("processing timeout", extra=log_fields)
+        return problem_response(request, status, exc.code, exc.message, {"details": exc.details})
     if status >= HTTPStatus.INTERNAL_SERVER_ERROR:
         logger.error("engine error", exc_info=exc, extra=log_fields)
         # Server-side messages may contain file paths or internals; they stay in the log.

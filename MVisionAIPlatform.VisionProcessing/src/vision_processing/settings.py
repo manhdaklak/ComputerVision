@@ -1,6 +1,7 @@
 """Application settings from ``VP_``-prefixed environment variables and an optional ``.env``."""
 
 from enum import StrEnum
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field
@@ -27,3 +28,12 @@ class Settings(BaseSettings):
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: LogLevel = "INFO"
     log_format: LogFormat = LogFormat.JSON
+
+    pipelines_dir: Path = Path("config/pipelines")
+    max_image_bytes: int = Field(default=50 * 1024 * 1024, gt=0)
+    max_image_pixels: int = Field(default=50_000_000, gt=0)
+    max_concurrent_jobs: int = Field(default=2, ge=1, le=64)
+    processing_timeout_seconds: float = Field(default=30.0, gt=0, le=600)
+    # Inline pipelines let any caller run arbitrary step lists; useful for tuning,
+    # usually switched off in production so only catalog pipelines run.
+    allow_inline_pipelines: bool = True

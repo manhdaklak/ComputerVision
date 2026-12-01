@@ -22,6 +22,6 @@ def live() -> HealthResponse:
 
 @router.get("/ready")
 def ready() -> HealthResponse:
-    # No models or pipelines are loaded yet, so readiness equals liveness.
-    # Model/pipeline checks are added when those components exist.
+    # Pipelines are loaded and validated in create_app, so a running app is ready.
+    # Checks for lazily loaded models belong here once models exist.
     return HealthResponse(status="ok", version=__version__)

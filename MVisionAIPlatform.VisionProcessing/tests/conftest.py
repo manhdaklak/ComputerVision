@@ -1,6 +1,7 @@
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from paths import TEST_PIPELINES_DIR
 
 from vision_processing.api.app import create_app
 from vision_processing.settings import Settings
@@ -9,7 +10,7 @@ from vision_processing.settings import Settings
 @pytest.fixture
 def settings() -> Settings:
     # _env_file=None keeps a developer's local .env from changing test results.
-    return Settings(_env_file=None)
+    return Settings(_env_file=None, pipelines_dir=TEST_PIPELINES_DIR)
 
 
 @pytest.fixture

@@ -33,9 +33,25 @@ Sau đó luôn gọi uv qua `scripts/uv.ps1` để giữ đúng các thư mục 
 
 API docs: `http://127.0.0.1:8000/docs`. Health: `GET /health/live`, `GET /health/ready`.
 
+## API xử lý (M2)
+
+| Endpoint | Mục đích |
+|---|---|
+| `POST /v1/process` | Multipart: `image` (file) + `request` (chuỗi JSON `ProcessRequest`) |
+| `GET /v1/operations` | Operation, port vào/ra và JSON Schema của params |
+| `GET /v1/pipelines`, `GET /v1/pipelines/{id}` | Pipeline trong catalog |
+
+```powershell
+curl.exe -F "image=@parts.png" -F 'request={"pipeline_id":"binarize-otsu","options":{"return_images":["mask"]}}' http://127.0.0.1:8000/v1/process
+```
+
+`request` gồm đúng một trong hai: `pipeline_id` (pipeline trong `config/pipelines/*.yaml`) hoặc `pipeline` (định nghĩa inline để thử nghiệm). Ngoài ra có `overrides` để ghi đè params theo id step, và `options.return_images` để nhận lại các slot ảnh dưới dạng PNG base64. Response ghi version đã ghim của từng operation (ví dụ `image.crop@1`) cùng thời gian xử lý. Toàn bộ contract, kể cả `ProcessRequest` và `ProblemDetails`, có trong `/openapi.json` để phía C# sinh client.
+
+Pipeline là chuỗi step tuyến tính dùng chung các slot có tên. Mỗi port mặc định đọc và ghi vào slot cùng tên (`image`); khai báo `inputs`/`outputs` để giữ ảnh trung gian, ví dụ lưu mask vào slot `mask` mà vẫn giữ ảnh gốc. Engine kiểm tra cách nối các step và params trước khi decode ảnh. File YAML trong catalog phải ghim version (`op: image.crop@1`); file nào sai thì server không khởi động.
+
 ## Thư viện xử lý (M1)
 
-Chưa có API xử lý (sẽ có ở M2); lõi dùng được trực tiếp từ Python:
+Lõi dùng được trực tiếp từ Python, không cần HTTP:
 
 ```python
 from vision_processing.imaging import decode_image
@@ -71,6 +87,12 @@ Mỗi operation khai báo params bằng Pydantic (`spec.params_model.model_json_
 | `VP_HOST` | `127.0.0.1` | Địa chỉ lắng nghe |
 | `VP_PORT` | `8000` | Cổng |
 | `VP_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` / `CRITICAL` |
+| `VP_PIPELINES_DIR` | `config/pipelines` | Thư mục pipeline YAML (tính từ thư mục chạy) |
+| `VP_MAX_IMAGE_BYTES` | `52428800` | Kích thước file ảnh tối đa |
+| `VP_MAX_IMAGE_PIXELS` | `50000000` | Số pixel tối đa của ảnh đầu vào |
+| `VP_MAX_CONCURRENT_JOBS` | `2` | Số request xử lý đồng thời; vượt quá trả 503 `BUSY` |
+| `VP_PROCESSING_TIMEOUT_SECONDS` | `30` | Thời gian tối đa, kiểm tra giữa các step (504 `TIMEOUT`) |
+| `VP_ALLOW_INLINE_PIPELINES` | `true` | Cho phép gửi pipeline inline; nên tắt khi chạy production |
 | `VP_LOG_FORMAT` | `json` | `json` (thu thập log) hoặc `text` (đọc trên terminal) |
 
 ## Lỗi
@@ -81,6 +103,7 @@ Mọi lỗi trả về `application/problem+json` (RFC 7807) có `code` ổn đ�
 |---|---|
 | `REQUEST_INVALID`, `IMAGE_INVALID` | 422 |
 | `IMAGE_TOO_LARGE` | 413 |
+| `NOT_FOUND` | 404 |
 | `OPERATION_FAILED`, `CONFIGURATION_INVALID`, `INTERNAL_ERROR` | 500 |
 | `MODEL_UNAVAILABLE`, `BUSY` | 503 |
 | `TIMEOUT` | 504 |
