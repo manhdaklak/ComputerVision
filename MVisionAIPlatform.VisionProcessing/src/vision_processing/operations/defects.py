@@ -20,7 +20,7 @@ from pydantic import Field, model_validator
 from vision_processing.errors import ConfigurationError, ImageError, InputValidationError
 from vision_processing.imaging import geometry
 from vision_processing.imaging.frame import ColorSpace, ImageFrame
-from vision_processing.objects import DetectedObject, ObjectSet, object_from_contour, reading_order
+from vision_processing.objects import DetectedObject, ObjectSet, object_from_outline, reading_order
 from vision_processing.operations.base import (
     ExecutionContext,
     OperationParams,
@@ -84,11 +84,12 @@ def rules(mask: ImageFrame, params: RulesParams) -> ObjectSet:
             dtype=np.float64,
         )
         defects.append(
-            object_from_contour(
+            object_from_outline(
                 corners,
                 mask,
                 label=region.name,
                 kind=DEFECT,
+                edges=True,
                 attributes={
                     "fill": round(fill, 4),
                     "min_fill": region.min_fill,
@@ -178,7 +179,7 @@ def template_diff(
         cv2.drawContours(region, [contour], -1, 255, thickness=cv2.FILLED)
         values = difference[region > 0]
         defects.append(
-            object_from_contour(
+            object_from_outline(
                 contour,
                 aligned,
                 label=params.label,

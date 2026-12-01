@@ -176,8 +176,11 @@ def flatten_background(frame: ImageFrame, params: FlattenBackgroundParams) -> Im
     require_gray_or_bgr(frame, "enhance.flatten_background")
     background = _estimate_background(frame.data, params)
     image = frame.data.astype(np.float32)
-    level = float(background.mean())
-    flattened = image * (level / np.maximum(background, 1.0))
+    # Per channel, so colour survives; the floor keeps near-black areas (vignetted
+    # corners) from being amplified into bright noise.
+    level = background.reshape(-1, frame.channels).mean(axis=0)
+    floor = np.maximum(0.2 * level, 1.0)
+    flattened = image * (level / np.maximum(background, floor))
     return frame.derive(np.clip(flattened + 0.5, 0, 255).astype(np.uint8))
 
 

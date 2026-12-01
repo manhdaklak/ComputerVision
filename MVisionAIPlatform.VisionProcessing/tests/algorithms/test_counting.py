@@ -78,11 +78,11 @@ def test_distance_peaks_do_not_split_separate_objects() -> None:
     assert count(counting.count_distance_peaks, discs_mask(SEPARATE), min_distance=8).count == 12
 
 
-def test_distance_peaks_overcount_heavily_overlapping_clusters() -> None:
-    # Known limit: with ~20 % overlap the cluster centre becomes its own peak.
+def test_distance_peaks_merge_heavily_overlapping_clusters() -> None:
+    # Known limit: with ~20 % overlap the necks are too shallow to split; use area_estimate.
     found = count(counting.count_distance_peaks, discs_mask(OVERLAPPING_TRIANGLE), min_distance=8)
 
-    assert found.count == 4
+    assert found.count == 1
 
 
 def test_area_estimate_counts_clusters_by_area() -> None:
@@ -142,8 +142,7 @@ def test_objects_are_in_reading_order_with_stable_geometry() -> None:
     assert centroids[-1] == pytest.approx((220, 160), abs=0.1)
     first = found.objects[0]
     assert first.bbox.width == pytest.approx(2 * RADIUS, abs=1)
-    # The outline runs through pixel centres: about half a pixel inside the disc edge.
-    assert first.area == pytest.approx(math.pi * (RADIUS - 0.5) ** 2, rel=0.03)
+    assert first.area == pytest.approx(math.pi * RADIUS**2, rel=0.03)  # pixel count
     assert first.attributes["circularity"] > 0.85
 
 

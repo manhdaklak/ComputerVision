@@ -11,7 +11,7 @@ from pydantic import Field
 
 from vision_processing.errors import ConfigurationError, ModelError
 from vision_processing.imaging.frame import ColorSpace, ImageFrame
-from vision_processing.objects import DetectedObject, ObjectSet, object_from_contour, reading_order
+from vision_processing.objects import DetectedObject, ObjectSet, object_from_outline, reading_order
 from vision_processing.operations.base import (
     ExecutionContext,
     ModelParams,
@@ -92,7 +92,9 @@ def detect_onnx(
         )
         corners[:, 0] = corners[:, 0].clip(0, frame.width)
         corners[:, 1] = corners[:, 1].clip(0, frame.height)
-        obj = object_from_contour(corners, frame, label=label, attributes={"model": spec.key})
+        obj = object_from_outline(
+            corners, frame, label=label, edges=True, attributes={"model": spec.key}
+        )
         objects.append(replace(obj, confidence=round(float(score), 4)))
     label = ",".join(params.classes) if params.classes else ALL_LABELS
     return {"objects": ObjectSet(reading_order(objects), len(objects), "detect.onnx@1", label)}

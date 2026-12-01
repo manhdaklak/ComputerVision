@@ -31,8 +31,7 @@ class DetectedObject:
     label: str
     polygon: tuple[Point, ...]
     area: float
-    """Polygon area in source pixels (outline through pixel centres, so a little below
-    the pixel count for small objects)."""
+    """Area in source pixels (see object_from_outline for the conventions)."""
     bbox: BoundingBox
     centroid: Point
     kind: str = "object"
@@ -54,34 +53,71 @@ class ObjectSet:
     label: str
 
 
-def object_from_contour(
-    contour: NDArray[np.integer] | NDArray[np.floating],
+def object_from_outline(
+    outline: NDArray[np.integer] | NDArray[np.floating],
     frame: ImageFrame,
     *,
     label: str,
     kind: str = "object",
+    edges: bool = False,
+    pixel_area: float | None = None,
     attributes: Mapping[str, AttributeValue] | None = None,
 ) -> DetectedObject:
-    """Build an object from an OpenCV contour found on ``frame``."""
-    source = frame.to_source_points(np.asarray(contour, dtype=np.float64).reshape(-1, 2))
+    """Build an object from an outline on ``frame``, reported in source coordinates.
+
+    Conventions (matching how boxes are usually labelled):
+
+    - ``bbox`` covers whole pixels: a 12 px wide object has ``width == 12`` and ``x`` is
+      the index of its leftmost pixel, at any processing scale;
+    - ``area`` is in source pixels: the pixel count when known (holes excluded), scaled by
+      the frame-to-source area ratio;
+    - ``centroid`` and ``polygon`` use pixel indices (pixel ``i`` is centred on ``i``).
+
+    ``edges=False`` means the outline runs through pixel centres (OpenCV contours);
+    ``edges=True`` means it lies on pixel edges (detector boxes, rectangular regions).
+    """
+    points = np.asarray(outline, dtype=np.float64).reshape(-1, 2)
+    if edges:
+        points = points - 0.5  # edge coordinates to pixel-index coordinates
+        left, top = points.min(axis=0)
+        right, bottom = points.max(axis=0)
+    else:
+        left, top = points.min(axis=0) - 0.5
+        right, bottom = points.max(axis=0) + 0.5
+
+    box = np.array([(left, top), (right, top), (right, bottom), (left, bottom)])
+    mapped = frame.to_source_points(np.vstack([box, points]))  # one mapping call
+    corners, source = mapped[:4], mapped[4:]
+    src_left, src_top = corners.min(axis=0)
+    src_right, src_bottom = corners.max(axis=0)
+
     polygon = source.astype(np.float32).reshape(-1, 1, 2)
+    frame_polygon_area = abs(float(cv2.contourArea(points.astype(np.float32))))
+    source_polygon_area = abs(float(cv2.contourArea(polygon)))
+    if frame_polygon_area > 1e-6:
+        ratio = source_polygon_area / frame_polygon_area
+    else:  # degenerate outline: use the local scale of the transform
+        ratio = abs(float(np.linalg.det(np.linalg.inv(frame.transform)[:2, :2])))
+    if pixel_area is None:
+        perimeter = float(cv2.arcLength(points.astype(np.float32), closed=True))
+        # An outline through pixel centres misses half a pixel all round (exact for boxes).
+        pixel_area = frame_polygon_area if edges else frame_polygon_area + perimeter / 2 + 1
+
     moments = cv2.moments(polygon)
     if moments["m00"] != 0:
         centroid = (moments["m10"] / moments["m00"], moments["m01"] / moments["m00"])
-    else:  # degenerate outline (a line or a point): use the vertex mean
+    else:  # a line or a point: use the vertex mean
         centroid = (float(source[:, 0].mean()), float(source[:, 1].mean()))
-    x_min, y_min = source.min(axis=0)
-    x_max, y_max = source.max(axis=0)
     return DetectedObject(
         label=label,
         kind=kind,
         polygon=tuple((round(float(x), 2), round(float(y), 2)) for x, y in source),
-        area=round(abs(float(cv2.contourArea(polygon))), 2),
+        area=round(pixel_area * ratio, 2),
         bbox=BoundingBox(
-            x=round(float(x_min), 2),
-            y=round(float(y_min), 2),
-            width=round(float(x_max - x_min), 2),
-            height=round(float(y_max - y_min), 2),
+            x=round(float(src_left) + 0.5, 2),
+            y=round(float(src_top) + 0.5, 2),
+            width=round(float(src_right - src_left), 2),
+            height=round(float(src_bottom - src_top), 2),
         ),
         centroid=(round(float(centroid[0]), 2), round(float(centroid[1]), 2)),
         attributes=MappingProxyType(dict(attributes or {})),
