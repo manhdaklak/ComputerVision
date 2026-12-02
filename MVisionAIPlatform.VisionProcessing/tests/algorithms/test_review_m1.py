@@ -10,6 +10,7 @@ from synthetic import bgr_frame, gray_frame
 from vision_processing.errors import ImageError, InputValidationError
 from vision_processing.imaging import ColorSpace, ImageFrame, decode_image, geometry
 from vision_processing.operations import preprocess, segment, transform
+from vision_processing.operations.base import ExecutionContext
 
 MAX_OUTPUT_PIXELS = 50_000_000
 
@@ -160,3 +161,36 @@ def test_bgr_morphology_still_works() -> None:
     result = run(segment.morphology, bgr_frame(data), operation="dilate", kernel_size=3)
 
     assert result.data[4, 5, 0] == 255
+
+
+@pytest.mark.parametrize(
+    ("spec", "params"),
+    [
+        (transform.resize, {"scale": 2}),
+        (transform.rotate, {"angle": 45}),
+        (transform.perspective, {"points": [(0, 0), (19, 0), (19, 19), (0, 19)]}),
+    ],
+)
+def test_output_limit_comes_from_the_execution_context(spec, params) -> None:  # type: ignore[no-untyped-def]
+    frame = gray_frame(np.zeros((20, 20), dtype=np.uint8))
+    small = ExecutionContext(max_output_pixels=100)
+
+    with pytest.raises(InputValidationError, match="too large") as error:
+        spec.execute({"image": frame}, params, small)
+    assert error.value.details["max_pixels"] == 100
+    assert spec.execute({"image": frame}, params, ExecutionContext())["image"].width > 0
+
+
+def test_service_passes_the_configured_pixel_limit(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from vision_processing.service import build_service
+    from vision_processing.settings import Settings
+
+    settings = Settings(
+        _env_file=None,
+        pipelines_dir=tmp_path,
+        models_dir=tmp_path,
+        references_dir=tmp_path,
+        max_image_pixels=1234,
+    )
+
+    assert build_service(settings).context.max_output_pixels == 1234

@@ -15,6 +15,7 @@ import cv2
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from vision_processing.errors import EngineError, InputValidationError, OperationError
+from vision_processing.imaging.decode import ImageLimits
 from vision_processing.imaging.frame import ImageFrame
 from vision_processing.objects import ObjectSet
 from vision_processing.runtime.references import ReferenceStore
@@ -50,6 +51,9 @@ class ExecutionContext:
 
     models: ModelStore | None = None
     references: ReferenceStore | None = None
+    # Operations that allocate new images keep them within the configured input limit,
+    # so parameters cannot be used to allocate arbitrary memory.
+    max_output_pixels: int = ImageLimits().max_pixels
 
 
 class ModelParams(OperationParams):

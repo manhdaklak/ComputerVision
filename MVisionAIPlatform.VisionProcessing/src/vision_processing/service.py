@@ -65,7 +65,9 @@ class ProcessingService:
         self.timeout_seconds = timeout_seconds
         self.allow_inline_pipelines = allow_inline_pipelines
         self.models = models
-        self.context = ExecutionContext(models=models, references=references)
+        self.context = ExecutionContext(
+            models=models, references=references, max_output_pixels=limits.max_pixels
+        )
         self._model_ids = models.model_ids if models is not None else frozenset()
 
     def process(

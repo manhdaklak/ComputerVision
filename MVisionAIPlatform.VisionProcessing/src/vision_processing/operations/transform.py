@@ -1,8 +1,10 @@
 """Geometric operations. Each records its coordinate transform on the output frame."""
 
+import functools
 import math
+from collections.abc import Callable, Mapping
 from enum import StrEnum
-from typing import Annotated, Self
+from typing import Annotated, Any, Self
 
 import cv2
 import numpy as np
@@ -10,22 +12,43 @@ from pydantic import Field, model_validator
 
 from vision_processing.errors import InputValidationError
 from vision_processing.imaging import geometry
-from vision_processing.imaging.decode import ImageLimits
 from vision_processing.imaging.frame import ImageFrame
-from vision_processing.operations.base import OperationParams, image_operation
+from vision_processing.operations.base import (
+    ExecutionContext,
+    OperationParams,
+    OperationSpec,
+    Port,
+    PortKind,
+    image_operation,
+    operation,
+)
 
 CATEGORY = "transform"
-
-# Output images may not exceed the default input limit, so parameters cannot be used to
-# allocate arbitrary memory. M2 passes the configured limit through the pipeline context.
-MAX_OUTPUT_PIXELS = ImageLimits().max_pixels
+_IMAGE = Port("image", PortKind.IMAGE)
 
 
-def _check_output_size(operation: str, width: int, height: int) -> None:
-    if width * height > MAX_OUTPUT_PIXELS:
+def _sized_operation[P: OperationParams](
+    name: str, params: type[P]
+) -> Callable[[Callable[[ImageFrame, P, int], ImageFrame]], OperationSpec]:
+    """Like image_operation, but the function also gets the output pixel limit."""
+
+    def decorate(fn: Callable[[ImageFrame, P, int], ImageFrame]) -> OperationSpec:
+        @functools.wraps(fn)
+        def run(inputs: Mapping[str, Any], parsed: P, context: ExecutionContext) -> dict[str, Any]:
+            return {"image": fn(inputs["image"], parsed, context.max_output_pixels)}
+
+        return operation(
+            name, category=CATEGORY, params=params, inputs=(_IMAGE,), outputs=(_IMAGE,)
+        )(run)
+
+    return decorate
+
+
+def _check_output_size(operation: str, width: int, height: int, max_pixels: int) -> None:
+    if width * height > max_pixels:
         raise InputValidationError(
             f"{operation} output would be too large.",
-            details={"width": width, "height": height, "max_pixels": MAX_OUTPUT_PIXELS},
+            details={"width": width, "height": height, "max_pixels": max_pixels},
         )
 
 
@@ -80,8 +103,8 @@ class ResizeParams(OperationParams):
         return self
 
 
-@image_operation("image.resize", category=CATEGORY, params=ResizeParams)
-def resize(frame: ImageFrame, params: ResizeParams) -> ImageFrame:
+@_sized_operation("image.resize", ResizeParams)
+def resize(frame: ImageFrame, params: ResizeParams, max_pixels: int) -> ImageFrame:
     """Resize by a factor, to an exact size, or to one side keeping the aspect ratio."""
     if params.scale is not None:
         width = max(1, round(frame.width * params.scale))
@@ -96,7 +119,7 @@ def resize(frame: ImageFrame, params: ResizeParams) -> ImageFrame:
         height = params.height
         width = max(1, round(frame.width * params.height / frame.height))
 
-    _check_output_size("image.resize", width, height)
+    _check_output_size("image.resize", width, height, max_pixels)
     # Plain INTER_NEAREST samples floor(x / s) and ignores pixel centres, which would not
     # match geometry.scaling; the EXACT variant is centre-aligned.
     flag = (
@@ -118,8 +141,8 @@ class RotateParams(OperationParams):
     interpolation: Interpolation = Interpolation.LINEAR
 
 
-@image_operation("image.rotate", category=CATEGORY, params=RotateParams)
-def rotate(frame: ImageFrame, params: RotateParams) -> ImageFrame:
+@_sized_operation("image.rotate", RotateParams)
+def rotate(frame: ImageFrame, params: RotateParams, max_pixels: int) -> ImageFrame:
     """Rotate about the image centre."""
     center = ((frame.width - 1) / 2, (frame.height - 1) / 2)
     affine = cv2.getRotationMatrix2D(center, params.angle, 1.0)
@@ -132,7 +155,7 @@ def rotate(frame: ImageFrame, params: RotateParams) -> ImageFrame:
         height = math.ceil(round(frame.width * sin + frame.height * cos, 6))
         affine[0, 2] += (width - 1) / 2 - center[0]
         affine[1, 2] += (height - 1) / 2 - center[1]
-    _check_output_size("image.rotate", width, height)
+    _check_output_size("image.rotate", width, height, max_pixels)
 
     data = cv2.warpAffine(
         frame.data,
@@ -157,8 +180,8 @@ class PerspectiveParams(OperationParams):
     interpolation: Interpolation = Interpolation.LINEAR
 
 
-@image_operation("image.perspective", category=CATEGORY, params=PerspectiveParams)
-def perspective(frame: ImageFrame, params: PerspectiveParams) -> ImageFrame:
+@_sized_operation("image.perspective", PerspectiveParams)
+def perspective(frame: ImageFrame, params: PerspectiveParams, max_pixels: int) -> ImageFrame:
     """Warp a quadrilateral to an upright rectangle (e.g. a tray seen at an angle).
 
     Without an explicit size, the output uses the longer of each pair of opposite edges.
@@ -174,7 +197,7 @@ def perspective(frame: ImageFrame, params: PerspectiveParams) -> ImageFrame:
     )
     width = params.width or max(1, round(max(top, bottom)) + 1)
     height = params.height or max(1, round(max(left, right)) + 1)
-    _check_output_size("image.perspective", width, height)
+    _check_output_size("image.perspective", width, height, max_pixels)
     dst = np.asarray(
         [(0, 0), (width - 1, 0), (width - 1, height - 1), (0, height - 1)], dtype=np.float32
     )
