@@ -20,6 +20,7 @@ dependencies = [
 [project.scripts]
 vision-processing = "vision_processing.__main__:main"
 vision-benchmark = "vision_processing.evaluation.benchmark:main"
+vision-openapi = "vision_processing.api.contract_export:main"
 
 [dependency-groups]
 dev = [

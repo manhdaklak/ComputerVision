@@ -47,6 +47,12 @@ curl.exe -F "image=@parts.png" -F 'request={"pipeline_id":"binarize-otsu","optio
 
 `request` gồm đúng một trong hai: `pipeline_id` (pipeline trong `config/pipelines/*.yaml`) hoặc `pipeline` (định nghĩa inline để thử nghiệm). Ngoài ra có `overrides` để ghi đè params theo id step, và `options.return_images` để nhận lại các slot ảnh dưới dạng PNG base64. Response ghi version đã ghim của từng operation (ví dụ `image.crop@1`) cùng thời gian xử lý. Toàn bộ contract, kể cả `ProcessRequest` và `ProblemDetails`, có trong `/openapi.json` để phía C# sinh client.
 
+Bản contract được commit ở [contracts/openapi.json](contracts/openapi.json), nên phía C# sinh client mà không cần chạy engine. Mỗi lần đổi API hoặc version package, chạy lại lệnh sau (test `test_contract_export` sẽ fail nếu file đã cũ):
+
+```powershell
+.\.venv\Scripts\vision-openapi.exe
+```
+
 Pipeline là chuỗi step tuyến tính dùng chung các slot có tên. Mỗi port mặc định đọc và ghi vào slot cùng tên (`image`); khai báo `inputs`/`outputs` để giữ ảnh trung gian, ví dụ lưu mask vào slot `mask` mà vẫn giữ ảnh gốc. Engine kiểm tra cách nối các step và params trước khi decode ảnh. File YAML trong catalog phải ghim version (`op: image.crop@1`); file nào sai thì server không khởi động.
 
 ## Detection bằng model ONNX (M5)

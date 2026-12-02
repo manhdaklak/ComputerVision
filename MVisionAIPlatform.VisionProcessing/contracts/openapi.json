@@ -1,0 +1,1070 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MVisionAIPlatform.VisionProcessing",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Live",
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Ready",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/process": {
+      "post": {
+        "tags": [
+          "v1"
+        ],
+        "summary": "Process",
+        "operationId": "process",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessForm"
+              },
+              "encoding": {
+                "request": {
+                  "contentType": "application/json"
+                },
+                "image": {
+                  "contentType": "image/png, image/jpeg, image/bmp, image/tiff"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failed (OPERATION_FAILED, INTERNAL_ERROR).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline not found (NOT_FOUND).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Content-Length header missing (HTTP_411).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or image too large (IMAGE_TOO_LARGE).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, parameters or image (REQUEST_INVALID, IMAGE_INVALID).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Engine busy or model unavailable (BUSY, MODEL_UNAVAILABLE).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Time budget exceeded (TIMEOUT).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/operations": {
+      "get": {
+        "tags": [
+          "v1"
+        ],
+        "summary": "List Operations",
+        "operationId": "listOperations",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OperationInfo"
+                  },
+                  "type": "array",
+                  "title": "Response Listoperations"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failed (OPERATION_FAILED, INTERNAL_ERROR).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pipelines": {
+      "get": {
+        "tags": [
+          "v1"
+        ],
+        "summary": "List Pipelines",
+        "operationId": "listPipelines",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PipelineSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Listpipelines"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failed (OPERATION_FAILED, INTERNAL_ERROR).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pipelines/{pipeline_id}": {
+      "get": {
+        "tags": [
+          "v1"
+        ],
+        "summary": "Get Pipeline",
+        "operationId": "getPipeline",
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineDefinition"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Processing failed (OPERATION_FAILED, INTERNAL_ERROR).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline not found (NOT_FOUND).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BoundingBoxResult": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "BoundingBoxResult",
+        "description": "Covers whole pixels: x/y index the first pixel, width/height count pixels."
+      },
+      "CountResult": {
+        "properties": {
+          "slot": {
+            "type": "string",
+            "title": "Slot"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method",
+            "description": "Operation that counted, e.g. 'count.contours@1'."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slot",
+          "label",
+          "value",
+          "method"
+        ],
+        "title": "CountResult"
+      },
+      "EncodedImage": {
+        "properties": {
+          "slot": {
+            "type": "string",
+            "title": "Slot"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type",
+            "description": "Currently always 'image/png'.",
+            "default": "image/png"
+          },
+          "data": {
+            "type": "string",
+            "title": "Data",
+            "description": "Base64-encoded PNG."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slot",
+          "width",
+          "height",
+          "data"
+        ],
+        "title": "EncodedImage"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "HealthResponse"
+      },
+      "ImageInfo": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "channels": {
+            "type": "integer",
+            "title": "Channels"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "format",
+          "width",
+          "height",
+          "channels",
+          "size_bytes"
+        ],
+        "title": "ImageInfo"
+      },
+      "ObjectResult": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Unique within the response, in reading order per slot."
+          },
+          "slot": {
+            "type": "string",
+            "title": "Slot",
+            "description": "Pipeline slot that produced the object."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "Known values: 'object'. Later also 'defect', 'anomaly'."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence",
+            "description": "Null for traditional methods without a score."
+          },
+          "bbox": {
+            "$ref": "#/components/schemas/BoundingBoxResult"
+          },
+          "centroid": {
+            "$ref": "#/components/schemas/PointResult",
+            "description": "In pixel indices: pixel i is centred on i."
+          },
+          "area": {
+            "type": "number",
+            "title": "Area",
+            "description": "Area in input-image pixels, holes excluded."
+          },
+          "polygon": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PointResult"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Polygon",
+            "description": "Outline, when options.include_polygons is true."
+          },
+          "attributes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Attributes",
+            "description": "Method-specific measurements, e.g. circularity."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "slot",
+          "label",
+          "kind",
+          "bbox",
+          "centroid",
+          "area"
+        ],
+        "title": "ObjectResult",
+        "description": "A found object. Coordinates are pixels of the input image (see ProcessResponse.image)."
+      },
+      "OperationInfo": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/PortInfo"
+            },
+            "type": "array",
+            "title": "Inputs"
+          },
+          "outputs": {
+            "items": {
+              "$ref": "#/components/schemas/PortInfo"
+            },
+            "type": "array",
+            "title": "Outputs"
+          },
+          "params_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params Schema"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "version",
+          "category",
+          "description",
+          "inputs",
+          "outputs",
+          "params_schema"
+        ],
+        "title": "OperationInfo"
+      },
+      "PipelineDefinition": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepDefinition"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Steps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "steps"
+        ],
+        "title": "PipelineDefinition"
+      },
+      "PipelineInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Known values: 'catalog', 'inline'."
+          },
+          "overridden": {
+            "type": "boolean",
+            "title": "Overridden",
+            "description": "True when request overrides changed step params."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "source",
+          "overridden"
+        ],
+        "title": "PipelineInfo"
+      },
+      "PipelineSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "description",
+          "steps"
+        ],
+        "title": "PipelineSummary"
+      },
+      "PointResult": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "PointResult"
+      },
+      "PortInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "title": "PortInfo"
+      },
+      "ProcessResponse": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          },
+          "correlation_id": {
+            "type": "string",
+            "title": "Correlation Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Known values: 'succeeded'. Errors use ProblemDetails.",
+            "default": "succeeded"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ImageInfo",
+            "description": "The decoded input. Coordinates in results refer to this image after EXIF orientation is applied."
+          },
+          "pipeline": {
+            "$ref": "#/components/schemas/PipelineInfo"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepResult"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "timing": {
+            "$ref": "#/components/schemas/Timing"
+          },
+          "counts": {
+            "items": {
+              "$ref": "#/components/schemas/CountResult"
+            },
+            "type": "array",
+            "title": "Counts",
+            "description": "One entry per object slot of the pipeline."
+          },
+          "objects": {
+            "items": {
+              "$ref": "#/components/schemas/ObjectResult"
+            },
+            "type": "array",
+            "title": "Objects"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/EncodedImage"
+            },
+            "type": "array",
+            "title": "Images"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "correlation_id",
+          "image",
+          "pipeline",
+          "steps",
+          "timing",
+          "counts",
+          "objects",
+          "images"
+        ],
+        "title": "ProcessResponse"
+      },
+      "StepDefinition": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(@[1-9][0-9]*)?$",
+            "title": "Op",
+            "description": "Operation name, optionally pinned: 'image.crop' or 'image.crop@1'."
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Defaults to the step index."
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Inputs",
+            "description": "Port name to slot name."
+          },
+          "outputs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Outputs",
+            "description": "Port name to slot name."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "title": "StepDefinition"
+      },
+      "StepResult": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "operation": {
+            "type": "string",
+            "title": "Operation",
+            "description": "Pinned operation key, e.g. 'image.crop@1'."
+          },
+          "duration_ms": {
+            "type": "number",
+            "title": "Duration Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "index",
+          "operation",
+          "duration_ms"
+        ],
+        "title": "StepResult"
+      },
+      "Timing": {
+        "properties": {
+          "decode_ms": {
+            "type": "number",
+            "title": "Decode Ms"
+          },
+          "pipeline_ms": {
+            "type": "number",
+            "title": "Pipeline Ms"
+          },
+          "total_ms": {
+            "type": "number",
+            "title": "Total Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decode_ms",
+          "pipeline_ms",
+          "total_ms"
+        ],
+        "title": "Timing"
+      },
+      "ProcessOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "return_images": {
+            "description": "Image slots to return as base64 PNG, e.g. ['mask']. A slot holds the last value written to it; GET /v1/pipelines/{id} shows which step writes where.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Return Images",
+            "type": "array"
+          },
+          "include_polygons": {
+            "default": false,
+            "description": "Include object outlines; off by default because they can be large.",
+            "title": "Include Polygons",
+            "type": "boolean"
+          }
+        },
+        "title": "ProcessOptions",
+        "type": "object"
+      },
+      "ProcessRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "pipeline_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A pipeline from the catalog.",
+            "title": "Pipeline Id"
+          },
+          "pipeline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PipelineDefinition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "An inline pipeline, for experiments and tuning."
+          },
+          "overrides": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "description": "Parameter overrides per step id (or step index when the step has no id).",
+            "title": "Overrides",
+            "type": "object"
+          },
+          "options": {
+            "$ref": "#/components/schemas/ProcessOptions"
+          }
+        },
+        "title": "ProcessRequest",
+        "type": "object"
+      },
+      "ProblemDetails": {
+        "description": "RFC 7807 error body returned with ``application/problem+json``.",
+        "properties": {
+          "type": {
+            "default": "about:blank",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "code": {
+            "description": "Stable error code, e.g. REQUEST_INVALID, NOT_FOUND, BUSY.",
+            "title": "Code",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Context such as the failing step; on 4xx errors and 504.",
+            "title": "Details"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Field errors for request validation failures.",
+            "title": "Errors"
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "detail",
+          "code",
+          "request_id"
+        ],
+        "title": "ProblemDetails",
+        "type": "object"
+      },
+      "ProcessForm": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Image",
+            "description": "PNG, JPEG, BMP or TIFF image."
+          },
+          "request": {
+            "$ref": "#/components/schemas/ProcessRequest",
+            "description": "ProcessRequest, sent as a JSON part of the form."
+          }
+        },
+        "type": "object",
+        "required": [
+          "image",
+          "request"
+        ],
+        "title": "ProcessForm"
+      }
+    }
+  }
+}
