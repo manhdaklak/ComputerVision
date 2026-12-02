@@ -1,7 +1,6 @@
 # MVisionAIPlatform.VisionProcessing — Audit, Kiến trúc, Quyết định, Roadmap
 
-> Trạng thái: **Đề xuất, chờ chốt quyết định (Phase 3)**. Chưa có code nào được viết.
-> Ngày: 2026-11-30.
+> Trạng thái: **M0–M6 đã implement** (2026-12-02). Phần Audit/Kiến trúc/Quyết định bên dưới giữ nguyên như lúc lập kế hoạch (2026-11-30); trạng thái thực tế và các điểm khác kế hoạch ghi ở từng milestone trong Roadmap.
 
 ---
 
@@ -345,8 +344,8 @@ Mỗi milestone kết thúc khi test pass và có báo cáo. Làm tuần tự t�
   - Port có kiểu (`PortKind.IMAGE`). Pipeline được compile và validate trước khi decode ảnh. Catalog YAML bắt buộc ghim version operation; file sai thì server không khởi động.
   - Upload bị giới hạn theo `Content-Length` (413/411) trước khi FastAPI nhận body.
   - Concurrency dùng semaphore không xếp hàng: vượt giới hạn trả 503 kèm `Retry-After`. Giới hạn này tính theo từng process, nên nhiều worker uvicorn sẽ nhân lên.
-  - OpenAPI được bổ sung thêm `ProcessRequest` (part JSON trong form), `ProblemDetails`, và `operationId` đặt tay (`process`, `listOperations`…). **Chưa chạy thử NSwag/Kiota thật.**
-  - Giới hạn pixel của ảnh đầu ra trong transform vẫn là hằng số `MAX_OUTPUT_PIXELS`, chưa lấy từ Settings, vì operation chưa có context. Sẽ xem lại khi một operation thực sự cần context, ví dụ model ở M5.
+  - OpenAPI được bổ sung thêm `ProcessRequest` (part JSON trong form), `ProblemDetails`, và `operationId` đặt tay (`process`, `listOperations`…). Bản contract được commit ở `MVisionAIPlatform.VisionProcessing/contracts/openapi.json` (sinh lại bằng `vision-openapi`, có test chống lệch). **Chưa chạy thử NSwag/Kiota thật.**
+  - Giới hạn pixel của ảnh đầu ra trong transform lấy từ `ExecutionContext.max_output_pixels`, do service điền từ `VP_MAX_IMAGE_PIXELS` (sửa 2026-12-02).
   - Có `VP_ALLOW_INLINE_PIPELINES` để tắt pipeline inline khi chạy production.
 
 ### M3 — Counting traditional (MVP 2, phần 1)
