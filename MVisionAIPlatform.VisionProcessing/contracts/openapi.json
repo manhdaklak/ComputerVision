@@ -124,7 +124,7 @@
             }
           },
           "422": {
-            "description": "Invalid request, parameters or image (REQUEST_INVALID, IMAGE_INVALID).",
+            "description": "Invalid request, parameters or image (REQUEST_INVALID, IMAGE_INVALID, IMAGE_QUALITY, TRAY_NOT_FOUND).",
             "content": {
               "application/problem+json": {
                 "schema": {

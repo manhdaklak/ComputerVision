@@ -53,8 +53,10 @@ def default_registry() -> OperationRegistry:
         defects,
         detection,
         preprocess,
+        quality,
         segment,
         transform,
+        tray,
     )
 
     return OperationRegistry(
@@ -65,5 +67,7 @@ def default_registry() -> OperationRegistry:
             *counting.OPERATIONS,
             *detection.OPERATIONS,
             *defects.OPERATIONS,
+            *quality.OPERATIONS,
+            *tray.OPERATIONS,
         ]
     )

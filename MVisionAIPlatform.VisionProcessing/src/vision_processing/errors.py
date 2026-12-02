@@ -41,6 +41,18 @@ class ImageTooLargeError(ImageError):
     code = "IMAGE_TOO_LARGE"
 
 
+class ImageQualityError(ImageError):
+    """The image is too dark, bright, flat or blurred to be measured reliably."""
+
+    code = "IMAGE_QUALITY"
+
+
+class TrayNotFoundError(ImageError):
+    """No tray matching the expected shape is fully visible in the image."""
+
+    code = "TRAY_NOT_FOUND"
+
+
 class OperationError(EngineError):
     """A processing operation failed while running."""
 

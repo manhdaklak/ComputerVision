@@ -123,6 +123,28 @@ labels: [part, screw]
   - `min_area` và `area_px` tính theo pixel của ảnh chuẩn; `area` của object tính theo pixel ảnh gốc.
 - Nếu chi tiết thay đổi nhiều giữa các mẫu, nên dùng anomaly detection (sau MVP).
 
+## Đếm hàng trong khay (T1)
+
+Thiết kế xem ở [docs/tray-inspection-design.md](../docs/tray-inspection-design.md). Pipeline mẫu là `count-tray`. Nó lần lượt: kiểm tra chất lượng ảnh, tìm khay, nắn thẳng khay, cắt bỏ vành, rồi đếm hàng sáng nằm bên trong.
+
+| Operation | Làm gì | Khi không đạt |
+|---|---|---|
+| `quality.check@1` | Đo các chỉ số: độ sáng trung bình, độ tương phản (khoảng p1–p99), tỉ lệ điểm ảnh đen kịt (`clipped_dark`) và cháy sáng (`clipped_bright`) tính riêng, độ nét (phương sai Laplacian). Ngưỡng mặc định chỉ loại ảnh hỏng rõ ràng (ảnh phẳng, quá tối, quá chói). Nên siết lại cho từng sản phẩm dựa trên ảnh tốt. Băng tải đen thì nâng `max_clipped_dark`, đèn nền thì nâng `max_clipped_bright`. Kiểm tra độ nét mặc định tắt; muốn bật thì đặt `min_sharpness`. Ảnh đạt thì đi tiếp nguyên vẹn. | 422 `IMAGE_QUALITY`; `details.failed` cho biết tiêu chí nào trượt, `details.metrics` chứa số đo |
+| `tray.locate@1` | `auto`: tìm viền khay bằng edge, nên khay sáng hơn hay tối hơn mặt bàn đều được. Mỗi cạnh khay được fit thành một đường thẳng, bỏ qua phần góc và các điểm lệch, nên khay góc bo hay có vật dính sát ngoài vành không làm sai khung. Phần nằm ngoài viền khay (kể cả cung vành ở góc bo) được phủ bằng màu đáy khay. Mặc định engine chỉ xét viền lớn nhất. Nếu đặt `aspect_ratio`, engine thử thêm các viền nhỏ hơn có đúng tỉ lệ đó, để một tờ giấy cạnh khay bị cắt không bị nhận nhầm là khay. Ảnh ra luôn nằm ngang (cạnh dài nằm ngang); với khay gần vuông (các cạnh chênh dưới 5%), cạnh nằm cao nhất trong ảnh được giữ làm cạnh trên. `fixed`: dùng 4 góc cho trước (`points`, phải nằm trong ảnh), ổn định nhất khi khay có gá. Sau khi nắn thẳng, `inset` (mặc định 3% mỗi cạnh) cắt bỏ vành. Toạ độ object vẫn trả theo ảnh gốc. | 422 `TRAY_NOT_FOUND`; `details.reason` là một trong `no_outline`, `too_small` (thử hạ `edge_threshold`), `border` (viền chạm mép ảnh: khay bị cắt, hoặc có vật nối khay với mép), `too_large`, `not_rectangular`, `aspect_ratio`, `degenerate` |
+
+`segment.threshold@1` có thêm tham số không bắt buộc `min_contrast`. Với Otsu/triangle, ngưỡng phải cách mức nền tối thiểu bằng giá trị này. Mức nền là trung bình của lớp phía nền mà Otsu tách ra, không phải trung vị, vì hàng có thể phủ quá nửa khay. Nhờ vậy khay rỗng không bị Otsu cắt đôi đám nhiễu và đếm nhiễu thành hàng. `count-tray` đặt giá trị này là 10.
+
+Kết quả đo ngày 2026-12-02 trên ảnh khay **tổng hợp** 1200×900, 20 ảnh cho mỗi kịch bản, tổng cộng 11 kịch bản:
+- **Các kịch bản:** khay xoay 10° kèm ánh sáng lệch; khay nghiêng phối cảnh; hàng chỉ sáng hơn khay 20–30 mức xám; khay chỉ chênh mặt bàn 15 mức; khay tối trên nền sáng; 60 con hàng; khay rỗng; khay chỉ có 2 con; khay góc bo bán kính 60 px; khay góc bo bán kính 120 px (rỗng và 30 con).
+- **Độ chính xác:** 260/260 ảnh đếm đúng tuyệt đối. Test riêng cho khay xếp dày (hàng phủ quá 50% đáy khay) cũng đếm đúng.
+- **Thời gian:** khi máy rảnh, cả pipeline mất khoảng 150–270 ms trên CPU, trong đó `quality.check` khoảng 17 ms và `tray.locate` khoảng 20–50 ms. Khi máy đang chạy nhiều việc khác, p95 dao động 210–620 ms. Cần đo lại trên phần cứng thật.
+- Ảnh tổng hợp chưa thay được ảnh thật; xem bước T3 trong tài liệu thiết kế.
+
+Giới hạn:
+- Hàng chồng lên nhau nhiều vẫn bị đếm thiếu (xem phần counting ở trên).
+- Hàng tối hơn khay cần override `flatten.objects: dark` và `threshold.invert: true`.
+- Khay vuông xoay đúng 45° không xác định được cạnh nào là cạnh trên.
+
 ## Đánh giá pipeline (M4)
 
 So sánh các pipeline trên bộ ảnh có nhãn, đi qua cùng `ProcessingService` mà API dùng:
@@ -212,7 +234,7 @@ Mọi lỗi trả về `application/problem+json` (RFC 7807) có `code` ổn đ�
 
 | code | HTTP |
 |---|---|
-| `REQUEST_INVALID`, `IMAGE_INVALID` | 422 |
+| `REQUEST_INVALID`, `IMAGE_INVALID`, `IMAGE_QUALITY`, `TRAY_NOT_FOUND` | 422 |
 | `IMAGE_TOO_LARGE` | 413 |
 | `NOT_FOUND` | 404 |
 | `OPERATION_FAILED`, `CONFIGURATION_INVALID`, `INTERNAL_ERROR` | 500 |

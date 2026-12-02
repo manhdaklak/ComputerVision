@@ -1,0 +1,36 @@
+# Counts parts lying loose in a tray: rejects poor images, finds and straightens the tray,
+# cuts away its rim, then counts bright parts inside it. For a tray in a fixture, set
+#   {"overrides": {"tray": {"mode": "fixed", "points": [[x, y], [x, y], [x, y], [x, y]]}}}
+# and save the tuned values as a new version. Parts darker than the tray need
+# flatten.objects: dark and threshold.invert: true.
+id: count-tray
+version: 1
+description: Quality gate, locate and rectify the tray, then count parts inside it.
+steps:
+  - id: gray
+    op: color.convert@1
+    params: { to: gray }
+  - id: quality
+    op: quality.check@1
+  - id: tray
+    op: tray.locate@1
+    params: { inset: 0.03 }
+  - id: flatten
+    op: enhance.flatten_background@1
+    params: { objects: bright, kernel_size: 101 }
+  - id: smooth
+    op: filter.blur@1
+    params: { method: median, kernel_size: 5 }
+  - id: threshold
+    op: segment.threshold@1
+    # min_contrast: an empty tray has only noise, which plain Otsu would split into parts.
+    params: { method: otsu, min_contrast: 10 }
+    outputs: { image: mask }
+  - id: clean
+    op: morph.apply@1
+    params: { operation: open, kernel_size: 5 }
+    inputs: { image: mask }
+    outputs: { image: mask }
+  - id: count
+    op: count.distance_peaks@1
+    params: { label: part, min_area: 100, min_distance: 8, peak_ratio: 0.5 }

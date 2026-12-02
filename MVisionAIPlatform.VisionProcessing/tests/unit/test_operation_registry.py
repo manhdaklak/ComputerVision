@@ -24,6 +24,8 @@ EXPECTED_KEYS = {
     "count.distance_peaks@1",
     "defect.rules@1",
     "defect.template_diff@1",
+    "quality.check@1",
+    "tray.locate@1",
     "detect.onnx@1",
     "enhance.flatten_background@1",
     "enhance.clahe@1",

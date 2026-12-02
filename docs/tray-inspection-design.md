@@ -1,6 +1,6 @@
 # Kiểm tra và đếm hàng trong khay: thiết kế
 
-> Trạng thái: **Đề xuất, chờ duyệt** (2026-12-02). Thiết kế này mở rộng engine `MVisionAIPlatform.VisionProcessing` hiện có (M0–M6). Kiến trúc chung xem ở [vision-processing-architecture.md](vision-processing-architecture.md).
+> Trạng thái: **T1 đã làm xong** (2026-12-02): `quality.check@1`, `tray.locate@1`, pipeline `count-tray`. T2–T4 chưa làm. Thiết kế này mở rộng engine `MVisionAIPlatform.VisionProcessing` hiện có (M0–M6). Kiến trúc chung xem ở [vision-processing-architecture.md](vision-processing-architecture.md).
 
 ## 1. Mục tiêu
 
@@ -124,7 +124,7 @@ Các khuyến nghị này quyết định độ chính xác nhiều hơn thuật
 
 | Giai đoạn | Nội dung | Kiểm chứng |
 |---|---|---|
-| **T1** | `tray.locate@1` (auto + fixed), `quality.check@1`, mã lỗi `TRAY_NOT_FOUND` và `IMAGE_QUALITY`, pipeline mẫu `count-tray.yaml` | Test tổng hợp: khay xoay, nghiêng phối cảnh, thấy vành, tương phản thấp, ảnh mờ, ảnh tối, không có khay. Cập nhật contract và client NSwag. |
+| **T1** ✅ | `tray.locate@1` (auto + fixed), `quality.check@1`, mã lỗi `TRAY_NOT_FOUND` và `IMAGE_QUALITY`, pipeline mẫu `count-tray.yaml`. Kết quả trên ảnh tổng hợp: 260/260 ảnh đếm đúng tuyệt đối trên 13 kịch bản, kể cả khay rỗng, khay xếp dày, khay góc bo và vật dính ngoài vành; khoảng 150–270 ms trên CPU khi máy rảnh. Chưa làm: trả số đo chất lượng ảnh trong response khi ảnh đạt. | Test tổng hợp: khay xoay, nghiêng phối cảnh, thấy vành, tương phản thấp, ảnh mờ, ảnh tối, không có khay. Cập nhật contract và client NSwag. |
 | **T2** | `tray.pockets@1` + pipeline mẫu khay có ô | Test: khay 4×6 thiếu ô, thừa ô, khay xoay. |
 | **T3** | Thu ảnh thật, gắn nhãn, chạy benchmark, tinh chỉnh params cho từng mã hàng | Báo cáo theo mục 6. |
 | **T4** (khi T3 cho thấy cần) | `detect.onnx` chia ô ảnh + YOLO fine-tune trên Kaggle | Benchmark so với cách truyền thống trên cùng bộ ảnh. |

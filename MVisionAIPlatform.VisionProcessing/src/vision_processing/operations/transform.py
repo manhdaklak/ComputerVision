@@ -44,7 +44,7 @@ def _sized_operation[P: OperationParams](
     return decorate
 
 
-def _check_output_size(operation: str, width: int, height: int, max_pixels: int) -> None:
+def check_output_size(operation: str, width: int, height: int, max_pixels: int) -> None:
     if width * height > max_pixels:
         raise InputValidationError(
             f"{operation} output would be too large.",
@@ -119,7 +119,7 @@ def resize(frame: ImageFrame, params: ResizeParams, max_pixels: int) -> ImageFra
         height = params.height
         width = max(1, round(frame.width * params.height / frame.height))
 
-    _check_output_size("image.resize", width, height, max_pixels)
+    check_output_size("image.resize", width, height, max_pixels)
     # Plain INTER_NEAREST samples floor(x / s) and ignores pixel centres, which would not
     # match geometry.scaling; the EXACT variant is centre-aligned.
     flag = (
@@ -155,7 +155,7 @@ def rotate(frame: ImageFrame, params: RotateParams, max_pixels: int) -> ImageFra
         height = math.ceil(round(frame.width * sin + frame.height * cos, 6))
         affine[0, 2] += (width - 1) / 2 - center[0]
         affine[1, 2] += (height - 1) / 2 - center[1]
-    _check_output_size("image.rotate", width, height, max_pixels)
+    check_output_size("image.rotate", width, height, max_pixels)
 
     data = cv2.warpAffine(
         frame.data,
@@ -197,7 +197,7 @@ def perspective(frame: ImageFrame, params: PerspectiveParams, max_pixels: int) -
     )
     width = params.width or max(1, round(max(top, bottom)) + 1)
     height = params.height or max(1, round(max(left, right)) + 1)
-    _check_output_size("image.perspective", width, height, max_pixels)
+    check_output_size("image.perspective", width, height, max_pixels)
     dst = np.asarray(
         [(0, 0), (width - 1, 0), (width - 1, height - 1), (0, height - 1)], dtype=np.float32
     )

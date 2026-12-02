@@ -22,7 +22,8 @@ _PROBLEM_DESCRIPTIONS = {
     404: "Pipeline not found (NOT_FOUND).",
     411: "Content-Length header missing (HTTP_411).",
     413: "Request or image too large (IMAGE_TOO_LARGE).",
-    422: "Invalid request, parameters or image (REQUEST_INVALID, IMAGE_INVALID).",
+    422: "Invalid request, parameters or image (REQUEST_INVALID, IMAGE_INVALID, "
+    "IMAGE_QUALITY, TRAY_NOT_FOUND).",
     500: "Processing failed (OPERATION_FAILED, INTERNAL_ERROR).",
     503: "Engine busy or model unavailable (BUSY, MODEL_UNAVAILABLE).",
     504: "Time budget exceeded (TIMEOUT).",

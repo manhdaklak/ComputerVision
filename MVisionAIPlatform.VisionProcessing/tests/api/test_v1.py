@@ -247,7 +247,7 @@ def test_operations_endpoint_describes_ports_and_params(client: TestClient) -> N
     crop = operations["image.crop@1"]
     assert crop["inputs"] == [{"name": "image", "kind": "image"}]
     assert set(crop["params_schema"]["required"]) == {"x", "y", "width", "height"}
-    assert len(operations) == 19
+    assert len(operations) == 21
 
 
 def test_pipeline_endpoints(client: TestClient) -> None:
@@ -441,3 +441,23 @@ def test_null_options_mean_defaults(client: TestClient) -> None:
     response = post(client, {"pipeline_id": "crop-threshold", "options": None, "overrides": None})
 
     assert response.status_code == 200, response.text
+
+
+@pytest.mark.parametrize(
+    ("step", "code", "detail_key"),
+    [
+        ({"op": "quality.check"}, "IMAGE_QUALITY", "metrics"),
+        ({"op": "tray.locate"}, "TRAY_NOT_FOUND", "reason"),
+    ],
+)
+def test_tray_inspection_errors_are_caller_errors_with_details(
+    client: TestClient, step: dict[str, Any], code: str, detail_key: str
+) -> None:
+    flat = np.full((300, 400), 120, dtype=np.uint8)
+
+    response = post(client, {"pipeline": {"id": "adhoc", "steps": [step]}}, encode(flat))
+
+    assert response.status_code == 422
+    body = response.json()
+    assert body["code"] == code
+    assert detail_key in body["details"]

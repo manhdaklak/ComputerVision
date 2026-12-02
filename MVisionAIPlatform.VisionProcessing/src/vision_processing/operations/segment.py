@@ -3,6 +3,8 @@
 from enum import StrEnum
 
 import cv2
+import numpy as np
+from numpy.typing import NDArray
 from pydantic import Field
 
 from vision_processing.imaging.frame import ImageFrame
@@ -26,6 +28,14 @@ class ThresholdParams(OperationParams):
     invert: bool = Field(default=False, description="Mark dark pixels as foreground.")
     block_size: OddInt = Field(default=31, ge=3, le=255, description="Adaptive neighbourhood.")
     offset: float = Field(default=5.0, description="Adaptive: subtracted from the local mean.")
+    min_contrast: float | None = Field(
+        default=None,
+        ge=0,
+        le=255,
+        description="Otsu/triangle: keep the level at least this far above the mean of the "
+        "background side of the split (below it with invert), so an image without "
+        "objects, e.g. an empty tray, does not split its noise into objects.",
+    )
 
 
 @image_operation("segment.threshold", category=CATEGORY, params=ThresholdParams)
@@ -39,10 +49,15 @@ def threshold(frame: ImageFrame, params: ThresholdParams) -> ImageFrame:
     match params.method:
         case ThresholdMethod.FIXED:
             _, mask = cv2.threshold(gray.data, params.value, 255, kind)
-        case ThresholdMethod.OTSU:
-            _, mask = cv2.threshold(gray.data, 0, 255, kind | cv2.THRESH_OTSU)
-        case ThresholdMethod.TRIANGLE:
-            _, mask = cv2.threshold(gray.data, 0, 255, kind | cv2.THRESH_TRIANGLE)
+        case ThresholdMethod.OTSU | ThresholdMethod.TRIANGLE:
+            automatic = (
+                cv2.THRESH_OTSU if params.method is ThresholdMethod.OTSU else cv2.THRESH_TRIANGLE
+            )
+            level, mask = cv2.threshold(gray.data, 0, 255, kind | automatic)
+            if params.min_contrast is not None:
+                floor = _contrast_floor(gray.data, level, params.min_contrast, params.invert)
+                if floor is not None:
+                    _, mask = cv2.threshold(gray.data, floor, 255, kind)
         case ThresholdMethod.ADAPTIVE_MEAN | ThresholdMethod.ADAPTIVE_GAUSSIAN:
             adaptive = (
                 cv2.ADAPTIVE_THRESH_MEAN_C
@@ -53,6 +68,23 @@ def threshold(frame: ImageFrame, params: ThresholdParams) -> ImageFrame:
                 gray.data, 255, adaptive, kind, params.block_size, params.offset
             )
     return gray.derive(mask)
+
+
+def _contrast_floor(
+    gray: NDArray[np.uint8], level: float, min_contrast: float, invert: bool
+) -> float | None:
+    """The level to use instead of ``level`` when it lies too close to the background.
+
+    The background is the mean of the side of the split it falls on, not the median:
+    parts may cover most of a densely packed tray.
+    """
+    background = gray[gray > level] if invert else gray[gray <= level]
+    if background.size == 0:
+        return None
+    mean = float(background.mean())
+    floor = mean - min_contrast if invert else mean + min_contrast
+    too_close = level > floor if invert else level < floor
+    return floor if too_close else None
 
 
 class MorphOperation(StrEnum):
