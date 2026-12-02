@@ -344,7 +344,7 @@ Mỗi milestone kết thúc khi test pass và có báo cáo. Làm tuần tự t�
   - Port có kiểu (`PortKind.IMAGE`). Pipeline được compile và validate trước khi decode ảnh. Catalog YAML bắt buộc ghim version operation; file sai thì server không khởi động.
   - Upload bị giới hạn theo `Content-Length` (413/411) trước khi FastAPI nhận body.
   - Concurrency dùng semaphore không xếp hàng: vượt giới hạn trả 503 kèm `Retry-After`. Giới hạn này tính theo từng process, nên nhiều worker uvicorn sẽ nhân lên.
-  - OpenAPI được bổ sung thêm `ProcessRequest` (part JSON trong form), `ProblemDetails`, và `operationId` đặt tay (`process`, `listOperations`…). Bản contract được commit ở `MVisionAIPlatform.VisionProcessing/contracts/openapi.json` (sinh lại bằng `vision-openapi`, có test chống lệch). **Chưa chạy thử NSwag/Kiota thật.**
+  - OpenAPI được bổ sung thêm `ProcessRequest` (part JSON trong form), `ProblemDetails`, và `operationId` đặt tay (`process`, `listOperations`…). Bản contract được commit ở `MVisionAIPlatform.VisionProcessing/contracts/openapi.json` (sinh lại bằng `vision-openapi`, có test chống lệch), xuất theo OpenAPI 3.0.3. Đã thử NSwag 14.8 + .NET 10 ngày 2026-12-02: build sạch, gọi engine thật thành công. Kiota chưa thử.
   - Giới hạn pixel của ảnh đầu ra trong transform lấy từ `ExecutionContext.max_output_pixels`, do service điền từ `VP_MAX_IMAGE_PIXELS` (sửa 2026-12-02).
   - Có `VP_ALLOW_INLINE_PIPELINES` để tắt pipeline inline khi chạy production.
 

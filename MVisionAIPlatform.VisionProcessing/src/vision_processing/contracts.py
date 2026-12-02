@@ -6,13 +6,14 @@ the OpenAPI document). Evolution rules:
 - response changes are additive (new optional fields only); open-ended values such as
   ``status`` are plain strings, not enums, so a new value does not break old clients;
 - requests reject unknown fields (typos fail loudly), so the engine is upgraded before
-  the clients that send new fields.
+  the clients that send new fields; null for an optional request field means "not given".
 """
 
 from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from vision_processing.null_input import NullMeansDefault
 from vision_processing.pipeline.definition import PipelineDefinition
 
 
@@ -20,7 +21,7 @@ class _Contract(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class ProcessOptions(_Contract):
+class ProcessOptions(_Contract, NullMeansDefault):
     return_images: list[str] = Field(
         default_factory=list,
         max_length=8,
@@ -41,7 +42,7 @@ class ProcessOptions(_Contract):
         return slots
 
 
-class ProcessRequest(_Contract):
+class ProcessRequest(_Contract, NullMeansDefault):
     pipeline_id: str | None = Field(default=None, description="A pipeline from the catalog.")
     pipeline: PipelineDefinition | None = Field(
         default=None, description="An inline pipeline, for experiments and tuning."

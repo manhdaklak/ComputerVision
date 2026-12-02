@@ -162,6 +162,9 @@ def test_catalog_loads_test_pipelines() -> None:
         ("id: x\nsteps: [\n", "Cannot read"),
         ("id: x\nsteps: []\n", "schema"),
         ("id: x\nunknown: 1\nsteps:\n  - op: filter.blur@1\n", "schema"),
+        # Empty YAML values are nulls; stored pipelines stay strict about them.
+        ("id: x\nversion:\nsteps:\n  - op: filter.blur@1\n", "schema"),
+        ("id: x\nsteps:\n  - op: filter.blur@1\n    params:\n", "schema"),
     ],
 )
 def test_invalid_pipeline_files_fail_startup(tmp_path: Path, content: str, message: str) -> None:

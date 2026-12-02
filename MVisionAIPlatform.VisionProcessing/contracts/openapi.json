@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.0",
+  "openapi": "3.0.3",
   "info": {
     "title": "MVisionAIPlatform.VisionProcessing",
     "version": "0.1.0"
@@ -391,8 +391,10 @@
         "properties": {
           "status": {
             "type": "string",
-            "const": "ok",
-            "title": "Status"
+            "title": "Status",
+            "enum": [
+              "ok"
+            ]
           },
           "version": {
             "type": "string",
@@ -462,23 +464,21 @@
             "description": "Known values: 'object'. Later also 'defect', 'anomaly'."
           },
           "confidence": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
             "title": "Confidence",
-            "description": "Null for traditional methods without a score."
+            "description": "Null for traditional methods without a score.",
+            "nullable": true,
+            "type": "number"
           },
           "bbox": {
             "$ref": "#/components/schemas/BoundingBoxResult"
           },
           "centroid": {
-            "$ref": "#/components/schemas/PointResult",
-            "description": "In pixel indices: pixel i is centred on i."
+            "description": "In pixel indices: pixel i is centred on i.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PointResult"
+              }
+            ]
           },
           "area": {
             "type": "number",
@@ -486,37 +486,16 @@
             "description": "Area in input-image pixels, holes excluded."
           },
           "polygon": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/PointResult"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
             "title": "Polygon",
-            "description": "Outline, when options.include_polygons is true."
+            "description": "Outline, when options.include_polygons is true.",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/PointResult"
+            },
+            "type": "array"
           },
           "attributes": {
-            "additionalProperties": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "boolean"
-                }
-              ]
-            },
+            "additionalProperties": {},
             "type": "object",
             "title": "Attributes",
             "description": "Method-specific measurements, e.g. circularity."
@@ -743,8 +722,12 @@
             "default": "succeeded"
           },
           "image": {
-            "$ref": "#/components/schemas/ImageInfo",
-            "description": "The decoded input. Coordinates in results refer to this image after EXIF orientation is applied."
+            "description": "The decoded input. Coordinates in results refer to this image after EXIF orientation is applied.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageInfo"
+              }
+            ]
           },
           "pipeline": {
             "$ref": "#/components/schemas/PipelineInfo"
@@ -806,17 +789,11 @@
             "description": "Operation name, optionally pinned: 'image.crop' or 'image.crop@1'."
           },
           "id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
             "title": "Id",
-            "description": "Defaults to the step index."
+            "description": "Defaults to the step index.",
+            "nullable": true,
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
           },
           "params": {
             "additionalProperties": true,
@@ -927,29 +904,21 @@
         "additionalProperties": false,
         "properties": {
           "pipeline_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
             "default": null,
             "description": "A pipeline from the catalog.",
-            "title": "Pipeline Id"
+            "title": "Pipeline Id",
+            "nullable": true,
+            "type": "string"
           },
           "pipeline": {
-            "anyOf": [
+            "default": null,
+            "description": "An inline pipeline, for experiments and tuning.",
+            "nullable": true,
+            "allOf": [
               {
                 "$ref": "#/components/schemas/PipelineDefinition"
-              },
-              {
-                "type": "null"
               }
-            ],
-            "default": null,
-            "description": "An inline pipeline, for experiments and tuning."
+            ]
           },
           "overrides": {
             "additionalProperties": {
@@ -993,46 +962,28 @@
             "type": "string"
           },
           "request_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Request Id"
+            "title": "Request Id",
+            "nullable": true,
+            "type": "string"
           },
           "details": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
             "default": null,
             "description": "Context such as the failing step; on 4xx errors and 504.",
-            "title": "Details"
+            "title": "Details",
+            "nullable": true,
+            "additionalProperties": true,
+            "type": "object"
           },
           "errors": {
-            "anyOf": [
-              {
-                "items": {
-                  "additionalProperties": true,
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
             "default": null,
             "description": "Field errors for request validation failures.",
-            "title": "Errors"
+            "title": "Errors",
+            "nullable": true,
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -1049,13 +1000,17 @@
         "properties": {
           "image": {
             "type": "string",
-            "contentMediaType": "application/octet-stream",
             "title": "Image",
-            "description": "PNG, JPEG, BMP or TIFF image."
+            "description": "PNG, JPEG, BMP or TIFF image.",
+            "format": "binary"
           },
           "request": {
-            "$ref": "#/components/schemas/ProcessRequest",
-            "description": "ProcessRequest, sent as a JSON part of the form."
+            "description": "ProcessRequest, sent as a JSON part of the form.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProcessRequest"
+              }
+            ]
           }
         },
         "type": "object",

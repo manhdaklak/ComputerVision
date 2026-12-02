@@ -14,6 +14,7 @@ from vision_processing.contracts import (
     ProcessResponse,
 )
 from vision_processing.errors import ImageTooLargeError, InputValidationError, ResourceBusyError
+from vision_processing.null_input import NULL_MEANS_DEFAULT
 from vision_processing.pipeline import PipelineDefinition
 from vision_processing.service import ProcessingService
 
@@ -109,7 +110,7 @@ def get_pipeline(request: Request, pipeline_id: str) -> PipelineDefinition:
 
 def _parse_process_request(payload: str) -> ProcessRequest:
     try:
-        return ProcessRequest.model_validate_json(payload)
+        return ProcessRequest.model_validate_json(payload, context=NULL_MEANS_DEFAULT)
     except ValidationError as exc:
         errors = [
             {"loc": list(err["loc"]), "msg": err["msg"], "type": err["type"]}

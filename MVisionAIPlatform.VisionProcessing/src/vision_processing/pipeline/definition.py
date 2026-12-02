@@ -11,9 +11,10 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 
 from vision_processing.errors import InputValidationError
+from vision_processing.null_input import NullMeansDefault
 from vision_processing.operations.base import (
     ModelParams,
     OperationParams,
@@ -27,7 +28,7 @@ _NAME = r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
 _OP_REF = re.compile(rf"(?P<name>{_NAME})(?:@(?P<version>[1-9][0-9]*))?")
 
 
-class StepDefinition(BaseModel):
+class StepDefinition(NullMeansDefault):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     op: str = Field(
@@ -42,7 +43,7 @@ class StepDefinition(BaseModel):
     outputs: dict[str, str] = Field(default_factory=dict, description="Port name to slot name.")
 
 
-class PipelineDefinition(BaseModel):
+class PipelineDefinition(NullMeansDefault):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     id: str = Field(pattern=rf"^{_NAME}$")

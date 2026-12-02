@@ -288,7 +288,10 @@ def test_openapi_types_the_request_part_and_names_operations(client: TestClient)
 
     assert multipart["schema"]["$ref"].endswith("/ProcessForm")
     form = schema["components"]["schemas"]["ProcessForm"]
-    assert form["properties"]["request"]["$ref"].endswith("/ProcessRequest")
+    assert form["properties"]["request"]["allOf"][0]["$ref"].endswith("/ProcessRequest")
+    # NSwag and Kiota only treat "format: binary" as a file; with the OpenAPI 3.1
+    # "contentMediaType" alone they generate a string parameter and post the image as text.
+    assert form["properties"]["image"]["format"] == "binary"
     assert multipart["encoding"]["request"]["contentType"] == "application/json"
     assert not any(name.startswith("Body_") for name in schema["components"]["schemas"])
 
@@ -360,3 +363,81 @@ def test_broken_model_is_a_server_configuration_error(settings: Settings, tmp_pa
 
     assert response.status_code == 500
     assert response.json()["code"] == "CONFIGURATION_INVALID"
+
+
+def _schema_nodes(node):  # type: ignore[no-untyped-def]
+    if isinstance(node, dict):
+        yield node
+        for value in node.values():
+            yield from _schema_nodes(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _schema_nodes(value)
+
+
+def test_openapi_is_3_0_so_csharp_generators_keep_nullable_types(client: TestClient) -> None:
+    # NSwag turns OpenAPI 3.1 "anyOf: [X, null]" into empty classes, losing the field types.
+    schema = client.get("/openapi.json").json()
+    components = schema["components"]["schemas"]
+
+    assert schema["openapi"] == "3.0.3"
+    for node in _schema_nodes(schema):
+        assert node.get("type") != "null"
+        assert "const" not in node
+        assert not any(
+            isinstance(option, dict) and option.get("type") == "null"
+            for option in node.get("anyOf", [])
+        )
+    confidence = components["ObjectResult"]["properties"]["confidence"]
+    assert confidence["type"] == "number"
+    assert confidence["nullable"] is True
+    pipeline = components["ProcessRequest"]["properties"]["pipeline"]
+    assert pipeline["allOf"][0]["$ref"].endswith("/PipelineDefinition")
+    assert pipeline["nullable"] is True
+    assert "pipeline_id" not in components["ProcessRequest"].get("required", [])
+
+
+def test_openapi_leaves_scalar_unions_untyped(client: TestClient) -> None:
+    # NSwag makes "anyOf: [number, string, ...]" an empty class that cannot hold a number,
+    # so every response with attributes would fail to deserialise in C#.
+    schema = client.get("/openapi.json").json()
+    attributes = schema["components"]["schemas"]["ObjectResult"]["properties"]["attributes"]
+
+    assert attributes["additionalProperties"] == {}
+
+
+def test_null_means_default_as_generated_csharp_clients_send_it(client: TestClient) -> None:
+    # NSwag-generated clients serialise every unset property as null.
+    step = {"op": "filter.blur", "id": None, "params": None, "inputs": None, "outputs": None}
+    request = {
+        "pipeline_id": None,
+        "pipeline": {"id": "adhoc", "version": None, "description": None, "steps": [step]},
+        "overrides": None,
+        "options": {"return_images": None, "include_polygons": None},
+    }
+
+    response = post(client, request)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["steps"][0]["operation"] == "filter.blur@1"
+
+
+@pytest.mark.parametrize(
+    "request_body",
+    [
+        {"pipeline": {"id": None, "steps": [{"op": "filter.blur"}]}},
+        {"pipeline": {"id": "adhoc", "steps": None}},
+        {"pipeline_id": "crop-threshold", "unknown": None},
+        {"pipeline_id": None, "pipeline": None},
+    ],
+)
+def test_null_does_not_satisfy_required_or_unknown_fields(
+    client: TestClient, request_body: dict[str, Any]
+) -> None:
+    assert post(client, request_body).status_code == 422
+
+
+def test_null_options_mean_defaults(client: TestClient) -> None:
+    response = post(client, {"pipeline_id": "crop-threshold", "options": None, "overrides": None})
+
+    assert response.status_code == 200, response.text

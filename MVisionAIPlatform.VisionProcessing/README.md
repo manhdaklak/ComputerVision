@@ -53,6 +53,14 @@ Bản contract được commit ở [contracts/openapi.json](contracts/openapi.js
 .\.venv\Scripts\vision-openapi.exe
 ```
 
+Contract được xuất theo OpenAPI 3.0.3 thay vì 3.1, vì NSwag 14 sinh class rỗng cho các trường nullable của 3.1. Đã kiểm chứng ngày 2026-12-02 với NSwag 14.8 trên .NET 10: client sinh ra build sạch, upload ảnh và đếm đúng khi gọi engine thật, lỗi trả về thành `ApiException<ProblemDetails>`. Lệnh sinh client đã dùng:
+
+```powershell
+nswag openapi2csclient /input:contracts/openapi.json /output:VisionClient.cs /namespace:MVisionAIPlatform.VisionProcessing.Client /className:VisionProcessingClient /generateClientInterfaces:true /jsonLibrary:SystemTextJson /operationGenerationMode:SingleClientFromOperationId
+```
+
+Client do NSwag sinh gửi `null` cho mọi property chưa gán. Engine coi `null` ở trường không bắt buộc là "không truyền". Trường bắt buộc và key lạ thì vẫn bị từ chối. `ObjectResult.attributes` đến phía C# dưới dạng `IDictionary<string, object>`, với giá trị là `JsonElement`.
+
 Pipeline là chuỗi step tuyến tính dùng chung các slot có tên. Mỗi port mặc định đọc và ghi vào slot cùng tên (`image`); khai báo `inputs`/`outputs` để giữ ảnh trung gian, ví dụ lưu mask vào slot `mask` mà vẫn giữ ảnh gốc. Engine kiểm tra cách nối các step và params trước khi decode ảnh. File YAML trong catalog phải ghim version (`op: image.crop@1`); file nào sai thì server không khởi động.
 
 ## Detection bằng model ONNX (M5)

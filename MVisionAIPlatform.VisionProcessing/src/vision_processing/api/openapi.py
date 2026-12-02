@@ -5,6 +5,10 @@ FastAPI cannot derive two parts of the contract on its own:
 - ProcessRequest travels as a JSON part inside a multipart form, so FastAPI only sees a
   string field;
 - errors are ProblemDetails written by exception handlers, not declared return types.
+
+The document is then written as OpenAPI 3.0.3. FastAPI emits 3.1, whose nullable form
+``anyOf: [X, {type: null}]`` NSwag turns into empty classes; 3.0's ``nullable`` is read
+correctly by NSwag and Kiota alike. Only the description changes, not the wire format.
 """
 
 from typing import Any
@@ -25,6 +29,7 @@ def install_contract_schema(app: FastAPI) -> None:
         if app.openapi_schema is None:
             schema = generate()
             _complete(schema)
+            _to_openapi_3_0(schema)
             app.openapi_schema = schema
         return app.openapi_schema
 
@@ -73,3 +78,73 @@ def _complete(schema: dict[str, Any]) -> None:
         "request": {"contentType": "application/json"},
         "image": {"contentType": "image/png, image/jpeg, image/bmp, image/tiff"},
     }
+
+
+def _to_openapi_3_0(schema: dict[str, Any]) -> None:
+    schema["openapi"] = "3.0.3"
+    _downgrade(schema["paths"])
+    _downgrade(schema["components"])
+
+
+_NULL = {"type": "null"}
+# Maps from names to schemas: the names may look like keywords ("const"), the values are
+# schemas.
+_NAMED_SCHEMAS = frozenset({"properties", "patternProperties", "$defs", "definitions"})
+# Literal data, never schemas, even when they contain keyword-like keys.
+_DATA = frozenset({"default", "example", "examples", "enum", "const"})
+
+
+def _downgrade(node: Any) -> None:
+    """Rewrite the JSON Schema 2020-12 constructs FastAPI uses into OpenAPI 3.0 form."""
+    if isinstance(node, list):
+        for item in node:
+            _downgrade(item)
+        return
+    if not isinstance(node, dict):
+        return
+    for key, value in node.items():
+        if key in _DATA:
+            continue
+        if key in _NAMED_SCHEMAS and isinstance(value, dict):
+            for schema in value.values():
+                _downgrade(schema)
+        else:
+            _downgrade(value)
+    _rewrite_schema(node)
+
+
+def _rewrite_schema(node: dict[str, Any]) -> None:
+    if "prefixItems" in node or isinstance(node.get("type"), list):
+        raise RuntimeError(f"Schema has no OpenAPI 3.0 form generators understand: {node}")
+    options = node.get("anyOf")
+    if isinstance(options, list) and _NULL in options:
+        kept = [option for option in options if option != _NULL]
+        del node["anyOf"]
+        node["nullable"] = True
+        if len(kept) > 1:
+            node["anyOf"] = kept
+        elif kept:
+            node.update({key: value for key, value in kept[0].items() if key not in node})
+    # A union of plain scalar types has no form generators understand (NSwag makes an empty
+    # class that cannot hold a number); untyped, C# receives a JsonElement instead.
+    options = node.get("anyOf")
+    if isinstance(options, list) and all(set(option) == {"type"} for option in options):
+        del node["anyOf"]
+    # 3.0 ignores keywords next to a $ref (description, nullable), so wrap it.
+    if "$ref" in node and len(node) > 1:
+        node["allOf"] = [{"$ref": node.pop("$ref")}]
+    for bound, limit in (("exclusiveMinimum", "minimum"), ("exclusiveMaximum", "maximum")):
+        if bound in node and not isinstance(node[bound], bool):
+            node[limit] = node[bound]
+            node[bound] = True
+    if isinstance(node.get("examples"), list):
+        examples = node.pop("examples")
+        if examples:
+            node["example"] = examples[0]
+    if "const" in node:
+        node["enum"] = [node.pop("const")]
+    # Generators recognise a file part only by "format: binary"; with 3.1's
+    # contentMediaType they post the image as text.
+    if node.get("contentMediaType") == "application/octet-stream":
+        del node["contentMediaType"]
+        node["format"] = "binary"
