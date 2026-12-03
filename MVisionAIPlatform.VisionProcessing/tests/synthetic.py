@@ -1,5 +1,7 @@
 """Synthetic images with exactly known content, so tests can assert on results."""
 
+from collections.abc import Callable
+
 import cv2
 import numpy as np
 from numpy.typing import NDArray
@@ -107,7 +109,83 @@ def tray_scene(
     if gradient:
         image *= 0.6 + 0.6 * np.indices((height, width))[1] / width
     image = np.clip(image + rng.normal(0, noise, image.shape), 0, 255).astype(np.uint8)
+    image, warp = _view(image, angle, tilt, table_level)
+    moved = [tuple(map(float, p)) for p in warp(np.array(centres))]
+    return image, moved, warp(corners)  # type: ignore[return-value]
 
+
+# Pocket grid of the pocket tray, in image pixels before the camera warp.
+POCKET_AREA = (200.0, 170.0, 1000.0, 730.0)
+EMPTY, FILLED, DOUBLE = "empty", "filled", "double"
+
+
+def pocket_tray_scene(
+    seed: int,
+    states: list[list[str]],
+    *,
+    contrast: int = 110,
+    tray_level: int = 90,
+    table_level: int = 60,
+    pocket_depth: int = 15,
+    angle: float = 0.0,
+    tilt: float = 0.0,
+    noise: float = 6.0,
+) -> tuple[Image, NDArray[np.float64], NDArray[np.float64]]:
+    """1200x900 gray tray with a grid of pockets over POCKET_AREA, filled per ``states``.
+
+    ``states[row][col]`` is EMPTY, FILLED (one part) or DOUBLE (two parts in one pocket).
+    Pockets are a little darker than the tray. Returns (image, pocket centres as a
+    rows x cols x 2 array, tray corners), in image pixels after the camera warp.
+    """
+    rng = np.random.default_rng(seed)
+    height, width = 900, 1200
+    rows, cols = len(states), len(states[0])
+    image = np.full((height, width), float(table_level))
+    corners = np.array(TRAY_CORNERS)
+    image[_rounded_rect(height, width, corners, 0)] = tray_level + 50
+    inner = corners + np.array([(12, 12), (-12, 12), (-12, -12), (12, -12)])
+    image[_rounded_rect(height, width, inner, 0)] = tray_level
+    x0, y0, x1, y1 = POCKET_AREA
+    cell_w, cell_h = (x1 - x0) / cols, (y1 - y0) / rows
+    centres = np.zeros((rows, cols, 2))
+    for row in range(rows):
+        for col in range(cols):
+            cx, cy = x0 + (col + 0.5) * cell_w, y0 + (row + 0.5) * cell_h
+            centres[row, col] = cx, cy
+            half_w, half_h = 0.42 * cell_w, 0.42 * cell_h
+            cv2.rectangle(
+                image,
+                (round(cx - half_w), round(cy - half_h)),
+                (round(cx + half_w), round(cy + half_h)),
+                tray_level - pocket_depth,
+                -1,
+            )
+            jitter = rng.uniform(-4, 4, 2)
+            part = tray_level + contrast
+            if states[row][col] == FILLED:
+                axes = (int(rng.uniform(32, 38)), int(rng.uniform(26, 30)))
+                centre = (round(cx + jitter[0]), round(cy + jitter[1]))
+                cv2.ellipse(image, centre, axes, rng.uniform(-15, 15), 0, 360, part, -1)
+            elif states[row][col] == DOUBLE:
+                for side in (-1, 1):
+                    centre = (round(cx + side * 0.2 * cell_w + jitter[0]), round(cy + jitter[1]))
+                    cv2.ellipse(image, centre, (20, 18), 0, 0, 360, part, -1)
+            elif states[row][col] != EMPTY:
+                raise ValueError(f"unknown pocket state {states[row][col]!r}")
+    image = np.clip(image + rng.normal(0, noise, image.shape), 0, 255).astype(np.uint8)
+    image, warp = _view(image, angle, tilt, table_level)
+    return image, warp(centres.reshape(-1, 2)).reshape(rows, cols, 2), warp(corners)
+
+
+def _view(
+    image: Image, angle: float, tilt: float, table_level: int
+) -> tuple[Image, Callable[[NDArray[np.float64]], NDArray[np.float64]]]:
+    """Look at the scene through a rotated (degrees) and tilted camera.
+
+    ``tilt`` is the fraction the top edge shrinks. Returns the image and the mapping of
+    scene points into it.
+    """
+    height, width = image.shape[:2]
     shrink = tilt * width / 2
     src = np.float32([(0, 0), (width, 0), (width, height), (0, height)])
     dst = np.float32([(shrink, 0), (width - shrink, 0), (width, height), (0, height)])
@@ -122,8 +200,7 @@ def tray_scene(
         mapped = cv2.perspectiveTransform(points.reshape(-1, 1, 2), matrix)
         return mapped.reshape(-1, 2)
 
-    moved = [tuple(map(float, p)) for p in warp(np.array(centres))]
-    return image, moved, warp(corners)  # type: ignore[return-value]
+    return image, warp
 
 
 def _rounded_rect(

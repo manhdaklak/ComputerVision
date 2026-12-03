@@ -1,6 +1,6 @@
 # Kiểm tra và đếm hàng trong khay: thiết kế
 
-> Trạng thái: **T1 đã làm xong** (2026-12-02): `quality.check@1`, `tray.locate@1`, pipeline `count-tray`. T2–T4 chưa làm. Thiết kế này mở rộng engine `MVisionAIPlatform.VisionProcessing` hiện có (M0–M6). Kiến trúc chung xem ở [vision-processing-architecture.md](vision-processing-architecture.md).
+> Trạng thái: **T1 đã làm xong** (2026-12-02): `quality.check@1`, `tray.locate@1`, pipeline `count-tray`. **T2 đã làm xong** (2026-12-03): `tray.pockets@1`, pipeline `count-pockets`. T3–T4 chưa làm. Thiết kế này mở rộng engine `MVisionAIPlatform.VisionProcessing` hiện có (M0–M6). Kiến trúc chung xem ở [vision-processing-architecture.md](vision-processing-architecture.md).
 
 ## 1. Mục tiêu
 
@@ -82,9 +82,9 @@ Mỗi mã hàng hoặc loại khay là **một file pipeline YAML** trong catalo
 
 ### 4.3. `tray.pockets@1`: khay có ô định vị
 
-- **Lưới ô:** khai báo `rows`, `cols`, kích thước ô và khoảng cách giữa các ô trên ảnh khay đã nắn thẳng. Nếu ô không đều thì khai báo danh sách ô tường minh.
-- **Đánh giá từng ô:** dựa trên tỉ lệ foreground của mask. Ngưỡng `min_fill` và `max_fill` cho ra các trạng thái `filled`, `empty`, `overfilled` (ví dụ hai con hàng trong một ô). Cách làm giống `defect.rules`, chỉ áp theo lưới.
-- **Kết quả:** mỗi ô là một object có `kind="pocket"`, `label` là trạng thái, `attributes.row`, `attributes.col` và `attributes.fill`. `count` là số ô có hàng.
+- **Lưới ô:** khai báo `rows`, `cols` và `area` (mép ngoài các ô ngoài cùng, tính bằng tỉ lệ trên ảnh khay đã nắn thẳng). `pocket_size` là phần lõi của mỗi ô được đo. Lưới đều là đủ cho các khay đã gặp; ô không đều (danh sách ô tường minh) để lại tới khi có khay thật cần đến.
+- **Đánh giá từng ô:** dựa trên tỉ lệ foreground của mask và số đốm đủ lớn (`min_part_area`). `min_fill`, `max_fill`, `max_parts` cho ra các trạng thái `filled`, `empty`, `overfilled` (ví dụ hai con hàng trong một ô), cùng trạng thái `fragments` khi ô chỉ có mảnh vụn (hàng vỡ, hàng ô bên lấn sang). Cách làm giống `defect.rules`, chỉ áp theo lưới.
+- **Kết quả:** mỗi ô là một object có `kind="pocket"`, `label` là trạng thái, `attributes.row`, `attributes.col`, `attributes.fill` và `attributes.parts`, xếp theo thứ tự từng hàng. `count` là số ô có hàng.
 - **Contract:** chỉ là thay đổi additive. `kind` và `label` vốn là string mở, nên client C# cũ không bị hỏng.
 
 ### 4.4. `detect.onnx`: thêm tuỳ chọn chia ô ảnh
@@ -125,7 +125,7 @@ Các khuyến nghị này quyết định độ chính xác nhiều hơn thuật
 | Giai đoạn | Nội dung | Kiểm chứng |
 |---|---|---|
 | **T1** ✅ | `tray.locate@1` (auto + fixed), `quality.check@1`, mã lỗi `TRAY_NOT_FOUND` và `IMAGE_QUALITY`, pipeline mẫu `count-tray.yaml`. Kết quả trên ảnh tổng hợp: 260/260 ảnh đếm đúng tuyệt đối trên 13 kịch bản, kể cả khay rỗng, khay xếp dày, khay góc bo và vật dính ngoài vành; khoảng 150–270 ms trên CPU khi máy rảnh. Chưa làm: trả số đo chất lượng ảnh trong response khi ảnh đạt. | Test tổng hợp: khay xoay, nghiêng phối cảnh, thấy vành, tương phản thấp, ảnh mờ, ảnh tối, không có khay. Cập nhật contract và client NSwag. |
-| **T2** | `tray.pockets@1` + pipeline mẫu khay có ô | Test: khay 4×6 thiếu ô, thừa ô, khay xoay. |
+| **T2** ✅ | `tray.pockets@1` + pipeline mẫu `count-pockets.yaml`. Kết quả trên ảnh tổng hợp khay 4×6: 160/160 ảnh đúng trạng thái mọi ô trên 8 kịch bản (xoay, nghiêng, tương phản thấp, nhiễu, khay tối, ô sâu); trung vị khoảng 205 ms trên CPU. | Test: khay 4×6 thiếu ô, thừa ô, khay xoay, khay trống, khay đầy, qua API. |
 | **T3** | Thu ảnh thật, gắn nhãn, chạy benchmark, tinh chỉnh params cho từng mã hàng | Báo cáo theo mục 6. |
 | **T4** (khi T3 cho thấy cần) | `detect.onnx` chia ô ảnh + YOLO fine-tune trên Kaggle | Benchmark so với cách truyền thống trên cùng bộ ảnh. |
 

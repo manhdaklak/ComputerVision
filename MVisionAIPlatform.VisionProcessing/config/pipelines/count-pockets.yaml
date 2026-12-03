@@ -1,0 +1,40 @@
+# Checks a tray with a fixed grid of pockets: rejects poor images, finds and straightens
+# the tray, then reports every pocket as empty, filled or overfilled (count = pockets
+# holding parts). The grid below fits a 4x6 example tray; for another tray set
+#   {"overrides": {"pockets": {"rows": R, "cols": C, "area": [x0, y0, x1, y1]}}}
+# with area in fractions of the straightened tray image (return_images: ["image"] after
+# the tray step shows it), and save the tuned values as a new version.
+# Parts darker than the pocket floor need flatten.objects: dark and threshold.invert: true.
+id: count-pockets
+version: 1
+description: Quality gate, locate and rectify the tray, then report the state of each pocket.
+steps:
+  - id: gray
+    op: color.convert@1
+    params: { to: gray }
+  - id: quality
+    op: quality.check@1
+  - id: tray
+    op: tray.locate@1
+    params: { inset: 0.03 }
+  - id: flatten
+    op: enhance.flatten_background@1
+    params: { objects: bright, kernel_size: 101 }
+  - id: smooth
+    op: filter.blur@1
+    params: { method: median, kernel_size: 5 }
+  - id: threshold
+    op: segment.threshold@1
+    # min_contrast: the walls between empty pockets differ from the pocket floor a little;
+    # plain Otsu would split them off as parts. Walls brighter than the floor by more than
+    # this still fall mostly outside the measured core of each pocket (pocket_size).
+    params: { method: otsu, min_contrast: 25 }
+    outputs: { image: mask }
+  - id: clean
+    op: morph.apply@1
+    params: { operation: open, kernel_size: 5 }
+    inputs: { image: mask }
+    outputs: { image: mask }
+  - id: pockets
+    op: tray.pockets@1
+    params: { rows: 4, cols: 6, area: [0.027, 0.049, 0.973, 0.951] }

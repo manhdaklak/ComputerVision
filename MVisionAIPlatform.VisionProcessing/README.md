@@ -145,6 +145,31 @@ Giới hạn:
 - Hàng tối hơn khay cần override `flatten.objects: dark` và `threshold.invert: true`.
 - Khay vuông xoay đúng 45° không xác định được cạnh nào là cạnh trên.
 
+## Khay có ô định vị (T2)
+
+Pipeline mẫu `count-pockets` dùng cùng các bước với `count-tray` (kiểm tra chất lượng, tìm và nắn khay, tách hàng sáng), nhưng bước cuối là `tray.pockets@1`. Bước này không đếm từng con hàng mà báo trạng thái của từng ô.
+
+- **Khai báo lưới:** `rows`, `cols` và `area` = `[x0, y0, x1, y1]`, là mép ngoài của các ô ngoài cùng, tính bằng tỉ lệ trên ảnh khay **đã nắn thẳng**. Ảnh đó luôn nằm ngang, nên khai báo hàng/cột theo khay nhìn nằm ngang. Muốn xem ảnh này để đo `area`, gửi `return_images: ["image"]` với pipeline chỉ gồm các bước đến `tray`.
+- **Vùng đo của ô:** `pocket_size` (mặc định 0.8) là phần lõi của mỗi ô được đo, để vách ngăn và hàng ở ô bên cạnh không lọt vào.
+- **Trạng thái ô:** `fill` là tỉ lệ điểm foreground trong ô; `parts` là số đốm có diện tích ít nhất `min_part_area` của ô.
+  - `empty`: `fill < min_fill` (mặc định 0.1).
+  - `overfilled`: `parts > max_parts` (mặc định 1), hoặc `fill > max_fill` nếu có đặt.
+  - `fragments`: có foreground nhưng không đốm nào đủ lớn, tức là hàng bị vỡ hoặc mảnh hàng của ô bên cạnh lấn qua vách. Không tính vào `count`; backend nên coi là cần kiểm tra lại.
+  - `filled`: các trường hợp còn lại.
+  - `min_fill` và `min_part_area` phải lớn hơn 0.
+- **Kết quả:** mỗi ô là một object `kind="pocket"`, `label` là trạng thái, kèm `attributes.row`, `col`, `fill`, `parts`. Các ô xếp theo thứ tự từng hàng, toạ độ trả theo ảnh gốc. `count` là số ô `filled` cộng `overfilled`, tức là số ô có hàng chứ không phải số con hàng. Contract không đổi, vì `kind`, `label` và `attributes` vốn là kiểu mở.
+- **Ngưỡng tách hàng:** `count-pockets` đặt `min_contrast` = 25, vì khi khay trống, vách giữa các ô sáng hơn đáy ô một chút và Otsu sẽ tách vách thành hàng.
+
+Kết quả đo ngày 2026-12-03 trên ảnh khay 4×6 **tổng hợp**, trạng thái các ô ngẫu nhiên (trống, có hàng, hai con một ô):
+- **Kịch bản:** 8 kịch bản, mỗi kịch bản 20 ảnh. Gồm: xoay ±10–14°, nghiêng phối cảnh đến 15%, hàng chỉ sáng hơn đáy 30 mức xám, nhiễu cao, khay tối trên nền sáng, ô sâu.
+- **Độ chính xác:** 160/160 ảnh đúng trạng thái mọi ô.
+- **Thời gian:** trung vị khoảng 205 ms, p95 khoảng 270 ms trên CPU.
+
+Giới hạn:
+- Lưới bám theo khung khay do `tray.locate` tìm. Nếu vành khay gần cùng màu với mặt bàn, engine bắt nhầm mép trong của vành và lưới lệch vài pixel. Với khay 4×6 trong test, phần lề của ô (`pocket_size` 0.8) vẫn đủ bù độ lệch này. Ô nhỏ hoặc vành rộng thì nên dùng `mode: fixed`, hoặc tăng tương phản giữa khay và nền.
+- Khay phải đặt cùng một chiều so với camera. Xoay khay 180° thì hàng và cột bị đảo; khay gần vuông xoay 90° thì hàng và cột đổi chỗ.
+- Con hàng nằm vắt qua vách được tính cho cả hai ô, mỗi ô một phần.
+
 ## Đánh giá pipeline (M4)
 
 So sánh các pipeline trên bộ ảnh có nhãn, đi qua cùng `ProcessingService` mà API dùng:

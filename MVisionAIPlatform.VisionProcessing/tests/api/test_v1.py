@@ -247,7 +247,7 @@ def test_operations_endpoint_describes_ports_and_params(client: TestClient) -> N
     crop = operations["image.crop@1"]
     assert crop["inputs"] == [{"name": "image", "kind": "image"}]
     assert set(crop["params_schema"]["required"]) == {"x", "y", "width", "height"}
-    assert len(operations) == 21
+    assert len(operations) == 22
 
 
 def test_pipeline_endpoints(client: TestClient) -> None:
@@ -461,3 +461,36 @@ def test_tray_inspection_errors_are_caller_errors_with_details(
     body = response.json()
     assert body["code"] == code
     assert detail_key in body["details"]
+
+
+def test_pocket_states_through_the_api(client: TestClient) -> None:
+    # scene(): a bright block in the left half of the image, nothing in the right half.
+    pipeline = {
+        "id": "pockets",
+        "steps": [
+            {"op": "segment.threshold", "outputs": {"image": "mask"}},
+            {
+                "op": "tray.pockets",
+                "params": {
+                    "rows": 1,
+                    "cols": 2,
+                    "pocket_size": 1.0,
+                    "min_fill": 0.01,
+                    "min_part_area": 0.01,
+                },
+            },
+        ],
+    }
+
+    response = post(client, {"pipeline": pipeline})
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["counts"] == [
+        {"slot": "objects", "label": "pocket", "value": 1, "method": "tray.pockets@1"}
+    ]
+    assert [(o["kind"], o["label"]) for o in body["objects"]] == [
+        ("pocket", "filled"),
+        ("pocket", "empty"),
+    ]
+    assert body["objects"][0]["attributes"] == {"row": 0, "col": 0, "fill": 0.0167, "parts": 1}
