@@ -1,4 +1,4 @@
-"""Technical evaluation metrics: counting error, box matching, latency.
+"""Technical evaluation metrics: counting error, box matching, pocket states, latency.
 
 Business pass/fail decisions are not made here; these numbers compare algorithms and
 pipeline settings against labelled images.
@@ -118,6 +118,44 @@ def detection_metrics(matches: Sequence[MatchResult], iou_threshold: float) -> D
         precision=round(precision, 4),
         recall=round(recall, 4),
         f1=round(f1, 4),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class PocketMetrics:
+    pockets: int
+    accuracy: float
+    """Fraction of pockets whose state was reported right."""
+    trays_all_correct: float
+    """Fraction of trays with every pocket right."""
+    confusion: dict[str, dict[str, int]]
+    """Pockets by true state, then by reported state."""
+
+
+def pocket_metrics(
+    truth: Sequence[Sequence[str]], predicted: Sequence[Sequence[str]]
+) -> PocketMetrics:
+    """Compare pocket states per tray; each tray is a flat, row-by-row list of states."""
+    if len(truth) != len(predicted) or any(
+        len(t) != len(p) for t, p in zip(truth, predicted, strict=True)
+    ):
+        raise ValueError("truth and predicted must have the same trays and pockets")
+    confusion: dict[str, dict[str, int]] = {}
+    right = total = trays_right = 0
+    for tray_truth, tray_predicted in zip(truth, predicted, strict=True):
+        wrong = 0
+        for true_state, reported in zip(tray_truth, tray_predicted, strict=True):
+            row = confusion.setdefault(true_state, {})
+            row[reported] = row.get(reported, 0) + 1
+            wrong += true_state != reported
+        total += len(tray_truth)
+        right += len(tray_truth) - wrong
+        trays_right += wrong == 0
+    return PocketMetrics(
+        pockets=total,
+        accuracy=round(right / total, 4) if total else 0.0,
+        trays_all_correct=round(trays_right / len(truth), 4) if truth else 0.0,
+        confusion={state: dict(sorted(row.items())) for state, row in sorted(confusion.items())},
     )
 
 

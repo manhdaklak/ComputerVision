@@ -157,6 +157,14 @@ class ProcessingService:
             for entry in self.catalog
         ]
 
+    def check_request(self, request: ProcessRequest) -> None:
+        """Resolve and compile the request's pipeline, with overrides, without an image.
+
+        Lets batch tools fail once on a bad pipeline id or override instead of on every
+        image.
+        """
+        self._resolve_pipeline(request)
+
     def _resolve_pipeline(self, request: ProcessRequest) -> tuple[CompiledPipeline, PipelineInfo]:
         if request.pipeline_id is not None:
             entry = self.catalog.get(request.pipeline_id)

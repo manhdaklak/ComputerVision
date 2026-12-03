@@ -193,6 +193,40 @@ Thư mục dataset gồm các ảnh và một file `labels.json`:
 - Ảnh lỗi được ghi lại kèm mã lỗi thay vì làm dừng cả lượt chạy. Pipeline không có bước đếm được ghi mã `NO_COUNT`.
 - Có `--overrides '{"count": {"min_area": 300}}'` để thử nhanh params mà không phải sửa YAML.
 
+### Nghiệm thu trên ảnh thật (T3)
+
+Quy trình cho mỗi loại khay hoặc mã hàng:
+
+1. **Thu ảnh:** chụp ít nhất 200 ảnh bằng camera và đèn thật. Bộ ảnh cần có khay đủ, thiếu 1, thừa 1, khay trống, qua nhiều ca và điều kiện sáng. Đặt tất cả vào một thư mục.
+2. **Gắn nhãn nháp:** chạy lệnh dưới. Lệnh ghi `labels.draft.json` từ kết quả pipeline. Ảnh pipeline không xử lý được (ví dụ bị `IMAGE_QUALITY` từ chối) sẽ không có trong bản nháp và được liệt kê ra màn hình. Mặc định lệnh không ghi đè file đã có; muốn ghi đè thì thêm `--force`.
+
+   ```powershell
+   ./scripts/uv.ps1 run vision-prelabel --images data/trays --pipeline count-pockets
+   ```
+
+3. **Sửa nhãn:** người kiểm tra **đối chiếu từng dòng với ảnh** và sửa số đếm hoặc trạng thái ô. Ảnh bị bỏ qua thì tự thêm nhãn. Xong thì đổi tên file thành `labels.json`. Nếu bỏ qua bước này, benchmark chỉ đo pipeline với chính nó.
+4. **Đo và chỉnh params:** `--grid` thử mọi tổ hợp giá trị (tối đa 256), chạy trên nền `--overrides`, rồi in dòng `best:` là tổ hợp tốt nhất. Lưu giá trị đã chốt thành một version mới của pipeline YAML.
+
+   ```powershell
+   ./scripts/uv.ps1 run vision-benchmark --dataset data/trays --pipeline count-pockets --grid '{"threshold": {"min_contrast": [15, 25, 35]}, "pockets": {"min_fill": [0.05, 0.1]}}' --output reports/trays.json
+   ```
+
+Nhãn cho khay có ô dùng `pockets`, ghi trạng thái từng ô theo từng hàng. Số đếm đúng được suy ra bằng số ô `filled` cộng `overfilled`. Không dùng `pockets` cùng lúc với `objects`.
+
+```json
+{"file": "tray_003.png", "pockets": [["filled", "empty", "filled"], ["overfilled", "filled", "fragments"]]}
+```
+
+Báo cáo có thêm hai phần:
+- `pockets`: tỉ lệ ô đúng, tỉ lệ khay đúng mọi ô, và bảng nhầm lẫn (trạng thái thật → trạng thái engine báo). Lưới ô engine trả khác kích thước lưới trong nhãn thì ảnh đó bị ghi `POCKET_GRID_MISMATCH`.
+- `acceptance`: kết luận PASS hoặc FAIL theo mục 6 của tài liệu thiết kế.
+  - Ảnh bị `IMAGE_QUALITY` từ chối tính riêng thành tỉ lệ từ chối.
+  - Mọi lỗi khác tính là sai, vì backend không nhận được kết quả dùng được.
+  - Một ảnh chỉ tính là đúng khi số đếm đúng và mọi ô đúng.
+  - Ngưỡng mặc định: ≥ 200 ảnh, ≥ 99.5% đúng tuyệt đối, ≤ 1% bị từ chối, p95 ≤ 300 ms. Đổi bằng `--min-images`, `--min-exact`, `--max-reject`, `--max-p95-ms`.
+  - Cột `accept` trong bảng tóm tắt là tỉ lệ đúng dùng cho nghiệm thu. Số này khác `count.exact_accuracy` trong JSON: `exact_accuracy` chỉ xét số đếm trên các ảnh xử lý được.
+  - `--strict` trả exit code 1 nếu không có lượt nào PASS, để dùng làm cổng kiểm tra trong CI. Tên step hoặc param sai trong `--overrides`/`--grid` bị báo lỗi ngay từ đầu (exit code 2), không đợi chạy từng ảnh.
+
 ## Thư viện xử lý (M1)
 
 Lõi dùng được trực tiếp từ Python, không cần HTTP:

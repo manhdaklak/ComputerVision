@@ -1,6 +1,6 @@
 # Kiểm tra và đếm hàng trong khay: thiết kế
 
-> Trạng thái: **T1 đã làm xong** (2026-12-02): `quality.check@1`, `tray.locate@1`, pipeline `count-tray`. **T2 đã làm xong** (2026-12-03): `tray.pockets@1`, pipeline `count-pockets`. T3–T4 chưa làm. Thiết kế này mở rộng engine `MVisionAIPlatform.VisionProcessing` hiện có (M0–M6). Kiến trúc chung xem ở [vision-processing-architecture.md](vision-processing-architecture.md).
+> Trạng thái: **T1 đã làm xong** (2026-12-02): `quality.check@1`, `tray.locate@1`, pipeline `count-tray`. **T2 đã làm xong** (2026-12-03): `tray.pockets@1`, pipeline `count-pockets`. **Công cụ cho T3 đã có** (2026-12-03): `vision-prelabel`, nhãn `pockets`, kết luận nghiệm thu và `--grid` trong `vision-benchmark`. Còn thiếu ảnh thật để chạy. T4 chưa làm. Thiết kế này mở rộng engine `MVisionAIPlatform.VisionProcessing` hiện có (M0–M6). Kiến trúc chung xem ở [vision-processing-architecture.md](vision-processing-architecture.md).
 
 ## 1. Mục tiêu
 
@@ -118,7 +118,7 @@ Các khuyến nghị này quyết định độ chính xác nhiều hơn thuật
 - **Bộ ảnh thật:** tối thiểu 200 ảnh cho mỗi loại khay hoặc mã hàng. Bộ ảnh phải gồm cả khay đủ, thiếu 1, thừa 1 và trống, ở nhiều ca làm việc và điều kiện ánh sáng.
 - **Độ chính xác:** tỉ lệ khay đếm đúng tuyệt đối ≥ 99.5%. Ảnh bị `quality.check` từ chối được tính riêng (gọi là tỉ lệ từ chối) và phải ≤ 1%.
 - **Thời gian xử lý:** p95 ≤ 300 ms trên CPU cho phương pháp truyền thống. Với YOLO, đo trên phần cứng thật.
-- **Cách đo:** dùng `vision-benchmark` (M4) với `labels.json` có số lượng. Báo cáo gồm MAE, bias, tỉ lệ đúng tuyệt đối và độ trễ.
+- **Cách đo:** dùng `vision-benchmark` (M4) với `labels.json` có số lượng hoặc trạng thái từng ô. Báo cáo gồm MAE, bias, tỉ lệ đúng tuyệt đối, độ trễ và phần `acceptance` kết luận PASS/FAIL theo các tiêu chí trên.
 
 ## 7. Roadmap
 
@@ -126,7 +126,7 @@ Các khuyến nghị này quyết định độ chính xác nhiều hơn thuật
 |---|---|---|
 | **T1** ✅ | `tray.locate@1` (auto + fixed), `quality.check@1`, mã lỗi `TRAY_NOT_FOUND` và `IMAGE_QUALITY`, pipeline mẫu `count-tray.yaml`. Kết quả trên ảnh tổng hợp: 260/260 ảnh đếm đúng tuyệt đối trên 13 kịch bản, kể cả khay rỗng, khay xếp dày, khay góc bo và vật dính ngoài vành; khoảng 150–270 ms trên CPU khi máy rảnh. Chưa làm: trả số đo chất lượng ảnh trong response khi ảnh đạt. | Test tổng hợp: khay xoay, nghiêng phối cảnh, thấy vành, tương phản thấp, ảnh mờ, ảnh tối, không có khay. Cập nhật contract và client NSwag. |
 | **T2** ✅ | `tray.pockets@1` + pipeline mẫu `count-pockets.yaml`. Kết quả trên ảnh tổng hợp khay 4×6: 160/160 ảnh đúng trạng thái mọi ô trên 8 kịch bản (xoay, nghiêng, tương phản thấp, nhiễu, khay tối, ô sâu); trung vị khoảng 205 ms trên CPU. | Test: khay 4×6 thiếu ô, thừa ô, khay xoay, khay trống, khay đầy, qua API. |
-| **T3** | Thu ảnh thật, gắn nhãn, chạy benchmark, tinh chỉnh params cho từng mã hàng | Báo cáo theo mục 6. |
+| **T3** (công cụ ✅, chờ ảnh thật) | Thu ảnh thật, gắn nhãn, chạy benchmark, tinh chỉnh params cho từng mã hàng. Đã có công cụ: `vision-prelabel` ghi nhãn nháp để người sửa; `vision-benchmark` nhận nhãn theo ô, đưa ra kết luận PASS/FAIL theo mục 6 và quét params bằng `--grid`. Quy trình xem README, phần "Nghiệm thu trên ảnh thật (T3)". | Báo cáo theo mục 6, do `vision-benchmark` sinh ra. |
 | **T4** (khi T3 cho thấy cần) | `detect.onnx` chia ô ảnh + YOLO fine-tune trên Kaggle | Benchmark so với cách truyền thống trên cùng bộ ảnh. |
 
 ## 8. Rủi ro
