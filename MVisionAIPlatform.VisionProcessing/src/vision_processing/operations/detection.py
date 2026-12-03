@@ -100,9 +100,11 @@ def detect_onnx(
 
 
 def _class_ids(spec: ModelSpec, classes: list[str] | None) -> set[int] | None:
+    """Channels that may be reported: the requested classes, never the '__' channels."""
+    reported = spec.reported_channels
     if not classes:
-        return None
-    unknown = sorted(set(classes) - set(spec.labels))
+        return None if len(reported) == len(spec.labels) else reported
+    unknown = sorted(set(classes) - {spec.labels[index] for index in reported})
     if unknown:
         raise InputValidationError(
             f"Model {spec.key} has no classes {unknown}.",

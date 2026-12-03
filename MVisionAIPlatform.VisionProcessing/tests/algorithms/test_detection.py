@@ -286,3 +286,36 @@ def test_failed_loads_are_remembered(models_dir: Path) -> None:
 
     with pytest.raises(ConfigurationError, match="sha256"):
         store.get("parts")
+
+
+def test_background_channels_are_never_reported(tmp_path: Path) -> None:
+    # RF-DETR heads carry one more class channel than classes ("no object"); its label
+    # starts with "__" so it is skipped rather than reported as an object.
+    model = tmp_path / "detr.onnx"
+    boxes = np.array([[[0.25, 0.5, 0.25, 0.25], [0.75, 0.5, 0.5, 0.25]]])
+    logits = np.array([[[1.0, 4.0], [-5.0, 3.0]]])  # part .73 / .007; background .98 / .95
+    write_constant_model(model, {"dets": boxes, "labels": logits})
+    write_spec(
+        tmp_path,
+        model,
+        id="detr",
+        output_format="detr",
+        labels=["part", "__background__"],
+        outputs={"boxes": "dets", "logits": "labels"},
+        input={"width": 64, "height": 64, "letterbox": False},
+    )
+    context = ExecutionContext(models=ModelStore.load(tmp_path, ["CPUExecutionProvider"]))
+    frame = gray_frame(np.zeros((64, 64), dtype=np.uint8))
+
+    found = detect_onnx.execute({"image": frame}, {"model_id": "detr"}, context)["objects"]
+
+    assert [(o.label, round(o.confidence or 0, 2)) for o in found.objects] == [("part", 0.73)]
+
+
+def test_only_background_labels_are_rejected(tmp_path: Path) -> None:
+    model = tmp_path / "detr.onnx"
+    write_constant_model(model, {"dets": np.zeros((1, 1, 4)), "labels": np.zeros((1, 1, 1))})
+    write_spec(tmp_path, model, id="detr", output_format="detr", labels=["__background__"])
+
+    with pytest.raises(ConfigurationError):
+        ModelStore.load(tmp_path, ["CPUExecutionProvider"])

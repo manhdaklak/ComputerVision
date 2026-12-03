@@ -100,6 +100,31 @@ labels: [part, screw]
 - **Chưa kiểm chứng với model thật.** Định dạng output `detr` dựa trên cách các exporter kiểu RF-DETR thường xuất; cần đối chiếu với file `.onnx` thật trước khi dùng. Hiện test chỉ dùng model ONNX sinh ra có output cố định.
 - File `*.onnx` không được commit (đã nằm trong `.gitignore`).
 
+### Train model RF-DETR (Apache-2.0)
+
+Engine chạy model qua ONNX. Phần train nằm ngoài engine, trong một môi trường Python riêng có PyTorch (Kaggle hoặc máy có GPU):
+
+1. **Chuyển nhãn sang COCO:** `labels.json` phải có `objects` kèm `bbox`. Ảnh chỉ có `count` hoặc `pockets` thì không dùng được để train và sẽ bị bỏ qua.
+
+   ```powershell
+   ./scripts/uv.ps1 run vision-dataset-coco --dataset data/parts --output data/parts-coco --valid 0.2
+   ```
+
+2. **Train và export:** cài PyTorch cho phần cứng đang dùng, sau đó chạy `pip install -r training/requirements.txt` rồi:
+
+   ```powershell
+   python training/train_rfdetr.py --data data/parts-coco --model-id parts --size small --epochs 50 --output runs/parts
+   ```
+
+   Script sinh `runs/parts/parts.onnx` và `runs/parts/parts.yaml`. File spec có sẵn checksum, kích thước đầu vào, cách chuẩn hoá ảnh và danh sách nhãn. Kênh "không có vật" của RF-DETR được đặt nhãn `__background__`, và engine không bao giờ trả kênh này.
+3. **Triển khai:** chép cả hai file vào `config/models`, rồi dùng `detect.onnx` với `model_id: parts`.
+
+- **Kích cỡ model:** script chỉ cho chọn `nano`, `small`, `medium`, `large`, là các bản có weights Apache-2.0. Những cỡ khác dùng giấy phép riêng của Roboflow.
+- **Đã kiểm chứng ngày 2026-12-03 (CPU):**
+  - Với model COCO pretrained (Nano), engine ra cùng vật như `rfdetr.predict`: khung lệch dưới 1 px, điểm lệch tối đa 0.011. Độ lệch nhỏ này do engine resize ảnh 8-bit còn rfdetr resize ảnh số thực.
+  - Với model fine-tune 2 epoch trên dữ liệu tổng hợp, kết quả trùng khớp hoàn toàn.
+  - Chưa train trên ảnh hàng thật.
+
 ## Phát hiện lỗi cơ bản (M6)
 
 | Operation | Dùng khi | Đầu ra |

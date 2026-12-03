@@ -6,10 +6,13 @@ ONNX; the spec tells the engine how to feed the network and how to read its outp
 
 from enum import StrEnum
 from pathlib import Path
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 _NAME = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+UNREPORTED_PREFIX = "__"
+"""Labels starting with this (e.g. ``__background__``) name channels never reported."""
 
 
 class ModelTask(StrEnum):
@@ -69,9 +72,24 @@ class ModelSpec(BaseModel):
     )
     labels: list[str] = Field(
         min_length=1,
-        description="One per class channel of the model, in order. RF-DETR-style models may "
-        "have an extra background/no-object channel, which needs a label too.",
+        description="One per class channel of the model, in order. Channels that are not "
+        "classes, such as the extra no-object channel of RF-DETR, get a label starting with "
+        "'__' (e.g. '__background__') and are never reported.",
     )
+
+    @model_validator(mode="after")
+    def _has_a_class(self) -> Self:
+        if not self.reported_channels:
+            raise ValueError("every label starts with '__'; the model would report nothing")
+        return self
+
+    @property
+    def reported_channels(self) -> set[int]:
+        return {
+            index
+            for index, label in enumerate(self.labels)
+            if not label.startswith(UNREPORTED_PREFIX)
+        }
 
     @property
     def key(self) -> str:

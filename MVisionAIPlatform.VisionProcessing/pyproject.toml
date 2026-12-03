@@ -21,6 +21,7 @@ dependencies = [
 vision-processing = "vision_processing.__main__:main"
 vision-benchmark = "vision_processing.evaluation.benchmark:main"
 vision-prelabel = "vision_processing.evaluation.prelabel:main"
+vision-dataset-coco = "vision_processing.evaluation.coco:main"
 vision-openapi = "vision_processing.api.contract_export:main"
 
 [dependency-groups]

@@ -1,0 +1,5 @@
+# Training environment for training/train_rfdetr.py (not the engine's venv).
+# rfdetr and the Nano/Small/Medium/Large weights are Apache-2.0.
+# Install PyTorch for your hardware first (https://pytorch.org), then:
+rfdetr[onnx,train]==1.12.1
+pyyaml
