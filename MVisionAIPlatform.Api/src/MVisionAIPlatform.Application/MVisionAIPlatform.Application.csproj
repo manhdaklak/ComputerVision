@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MVisionAIPlatform.Domain\MVisionAIPlatform.Domain.csproj" />
+    <ProjectReference Include="..\MVisionAIPlatform.Shared\MVisionAIPlatform.Shared.csproj" />
+  </ItemGroup>
+
+</Project>
