@@ -1,0 +1,41 @@
+# Counts loose parts of any shape (nuts, washers, bolts, screws) lying apart on a plain or
+# lightly textured surface, whether they are lighter or darker than it. Unlike count-parts
+# it does not split blobs by distance peaks, which cut long parts such as bolts into
+# several; parts that touch are counted as one, so keep them apart or use a tray.
+# Areas are in pixels of the image after 'resize' (longer side at most 800).
+id: count-loose
+version: 1
+description: Shrink, subtract a median background, threshold, count separate blobs.
+steps:
+  - id: gray
+    op: color.convert@1
+    params: { to: gray }
+  - id: resize
+    op: image.resize@1
+    params: { max_side: 800, interpolation: area }
+  - id: flatten
+    op: enhance.flatten_background@1
+    # 'any': metal parts show both highlights and shadows against the surface.
+    params: { objects: any, kernel_size: 201 }
+  - id: smooth
+    op: filter.blur@1
+    params: { method: median, kernel_size: 5 }
+  - id: threshold
+    op: segment.threshold@1
+    # min_contrast: an empty surface has only texture, which plain Otsu would split.
+    params: { method: otsu, min_contrast: 10 }
+    outputs: { image: mask }
+  - id: close
+    op: morph.apply@1
+    # Joins the bright rim and dark centre of a shiny part into one blob.
+    params: { operation: close, kernel_size: 9 }
+    inputs: { image: mask }
+    outputs: { image: mask }
+  - id: clean
+    op: morph.apply@1
+    params: { operation: open, kernel_size: 5 }
+    inputs: { image: mask }
+    outputs: { image: mask }
+  - id: count
+    op: count.contours@1
+    params: { label: part, min_area: 1500 }

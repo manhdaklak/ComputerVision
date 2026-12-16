@@ -153,14 +153,22 @@ def clahe(frame: ImageFrame, params: ClaheParams) -> ImageFrame:
 class ObjectPolarity(StrEnum):
     BRIGHT = "bright"
     DARK = "dark"
+    ANY = "any"
 
 
 class FlattenBackgroundParams(OperationParams):
     objects: ObjectPolarity = Field(
-        default=ObjectPolarity.BRIGHT, description="Whether objects are brighter or darker."
+        default=ObjectPolarity.BRIGHT,
+        description="Whether objects are brighter or darker than the background. 'any': "
+        "they may be either (shiny metal with dark shadows); the output is then each "
+        "pixel's distance from the background, so objects always come out bright.",
     )
     kernel_size: OddInt = Field(
-        default=51, ge=3, le=501, description="Must exceed the largest object's diameter."
+        default=51,
+        ge=3,
+        le=501,
+        description="'bright'/'dark': must exceed the largest object's diameter. 'any': "
+        "objects need only be thinner than half of it, so long parts may be longer.",
     )
 
 
@@ -168,14 +176,19 @@ class FlattenBackgroundParams(OperationParams):
     "enhance.flatten_background", category="preprocess", params=FlattenBackgroundParams
 )
 def flatten_background(frame: ImageFrame, params: FlattenBackgroundParams) -> ImageFrame:
-    """Remove uneven lighting: divide by a background estimate (flat-field correction).
+    """Remove uneven lighting so a single global threshold works afterwards.
 
-    The background is the image with objects morphologically erased (opening for bright
-    objects, closing for dark ones), so a single global threshold works afterwards.
+    'bright'/'dark': divide by a background estimate (flat-field correction), the image
+    with objects morphologically erased (opening for bright objects, closing for dark).
+    'any': the background is a median, which erases both polarities; the output is the
+    absolute difference from it, so every object comes out bright on a dark background.
     """
     require_gray_or_bgr(frame, "enhance.flatten_background")
     background = _estimate_background(frame.data, params)
     image = frame.data.astype(np.float32)
+    if params.objects is ObjectPolarity.ANY:
+        deviation = np.abs(image - background)
+        return frame.derive(np.clip(deviation + 0.5, 0, 255).astype(np.uint8))
     # Per channel, so colour survives; the floor keeps near-black areas (vignetted
     # corners) from being amplified into bright noise.
     level = background.reshape(-1, frame.channels).mean(axis=0)
@@ -197,9 +210,14 @@ def _estimate_background(
         interpolation=cv2.INTER_AREA,
     )
     size = max(3, (params.kernel_size // factor) | 1)
-    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
-    operation = cv2.MORPH_OPEN if params.objects is ObjectPolarity.BRIGHT else cv2.MORPH_CLOSE
-    background = cv2.morphologyEx(small, operation, kernel)
+    if params.objects is ObjectPolarity.ANY:
+        # A median erases objects of either polarity as long as they fill less than half
+        # the window, so long thin parts (bolts) need only be thinner than the kernel.
+        background = cv2.medianBlur(small, size)
+    else:
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
+        operation = cv2.MORPH_OPEN if params.objects is ObjectPolarity.BRIGHT else cv2.MORPH_CLOSE
+        background = cv2.morphologyEx(small, operation, kernel)
     background = cv2.GaussianBlur(background, (size, size), 0)
     return cv2.resize(background, (width, height), interpolation=cv2.INTER_LINEAR).astype(
         np.float32

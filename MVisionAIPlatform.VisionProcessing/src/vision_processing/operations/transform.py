@@ -94,19 +94,36 @@ class ResizeParams(OperationParams):
     width: int | None = Field(default=None, gt=0)
     height: int | None = Field(default=None, gt=0)
     scale: float | None = Field(default=None, gt=0, le=16)
+    max_side: int | None = Field(
+        default=None,
+        gt=0,
+        description="Shrink, keeping the aspect ratio, so the longer side is at most this; "
+        "never enlarges. Bounds the work per image whatever the camera resolution.",
+    )
     interpolation: Interpolation = Interpolation.LINEAR
 
     @model_validator(mode="after")
     def _one_size_mode(self) -> Self:
-        if (self.scale is None) == (self.width is None and self.height is None):
-            raise ValueError("Give either 'scale', or 'width' and/or 'height'.")
+        modes = (
+            self.scale is not None,
+            self.width is not None or self.height is not None,
+            self.max_side is not None,
+        )
+        if sum(modes) != 1:
+            raise ValueError("Give exactly one of 'scale', 'width'/'height' or 'max_side'.")
         return self
 
 
 @_sized_operation("image.resize", ResizeParams)
 def resize(frame: ImageFrame, params: ResizeParams, max_pixels: int) -> ImageFrame:
-    """Resize by a factor, to an exact size, or to one side keeping the aspect ratio."""
-    if params.scale is not None:
+    """Resize by a factor, to an exact size, to one side, or down to a longest side."""
+    if params.max_side is not None:
+        factor = params.max_side / max(frame.width, frame.height)
+        if factor >= 1:
+            return frame
+        width = max(1, round(frame.width * factor))
+        height = max(1, round(frame.height * factor))
+    elif params.scale is not None:
         width = max(1, round(frame.width * params.scale))
         height = max(1, round(frame.height * params.scale))
     elif params.width is not None and params.height is not None:

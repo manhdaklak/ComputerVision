@@ -195,6 +195,35 @@ Giới hạn:
 - Khay phải đặt cùng một chiều so với camera. Xoay khay 180° thì hàng và cột bị đảo; khay gần vuông xoay 90° thì hàng và cột đổi chỗ.
 - Con hàng nằm vắt qua vách được tính cho cả hai ô, mỗi ô một phần.
 
+## Đếm linh kiện rời trên mặt bàn (`count-loose`)
+
+Dùng cho đai ốc, vòng đệm, bu lông, ốc vít nằm rời trên mặt bàn trơn hoặc có vân nhẹ (gỗ, thép tấm), không có khay. Pipeline này chạy được cả khi vật sáng hơn nền, tối hơn nền, hay vừa có chỗ bóng vừa có bóng đổ như kim loại.
+
+- **Thu nhỏ ảnh:** `image.resize@1` có tham số mới `max_side`, đưa cạnh dài về tối đa 800 px. Ảnh nhỏ hơn thì giữ nguyên, không phóng to. Nhờ vậy thời gian xử lý không phụ thuộc độ phân giải camera. Các ngưỡng diện tích (`min_area`) tính theo ảnh đã thu nhỏ.
+- **Trừ nền:** `enhance.flatten_background@1` có giá trị mới `objects: any`. Nền được ước lượng bằng lọc trung vị, nên xoá được vật ở cả hai chiều sáng tối. Đầu ra là độ lệch của từng pixel so với nền, nên vật luôn hiện sáng. Lọc trung vị chỉ cần vật **mảnh hơn** kernel chứ không cần ngắn hơn, nên bu lông dài vẫn được giữ.
+- **Đếm vùng liền:** dùng `count.contours@1`, không dùng `count.distance_peaks@1`. Tách theo đỉnh khoảng cách cắt một bu lông dài thành nhiều mảnh.
+
+Giới hạn: hai vật chạm hoặc chồng lên nhau được đếm là một. Cần trải vật ra, hoặc dùng khay có ô (`count-pockets`).
+
+Kết quả:
+- **Ảnh tổng hợp** (mặt gỗ có vân, ánh sáng lệch, vật sáng, tối hoặc bóng lẫn lộn): đếm đúng 6/6 cảnh. `count-parts` trên cùng các cảnh đếm ra 8–34 vật thay vì 6.
+- **7 ảnh chụp tự do lấy từ Wikimedia Commons:** số đếm khớp 4/7 ảnh, sai trung bình 1,1 vật, p95 69 ms. Tuy nhiên, khi vẽ khung kiểm tra từng vật thì chỉ 2/7 ảnh nhận đúng từng vật. Hai ảnh còn lại khớp tổng số do may: hai vật bị gộp làm một, rồi lại có mảnh nền bị đếm dư. Chấm theo từng vật (nhãn có `bbox`, IoU ≥ 0,5) cũng ra cùng kết luận: tìm đúng 21/34 vật, precision 0,66, recall 0,62, F1 0,64. `count-parts` khớp 0/7 ảnh, F1 0,02, p95 839 ms. Params được chỉnh trên chính 7 ảnh này nên con số vẫn còn lạc quan. Phải đo lại trên ảnh thật của nhà máy, với nhãn có `bbox` để benchmark chấm từng vật chứ không chỉ tổng số.
+
+### Chụp ảnh để pipeline truyền thống đếm đúng
+
+Thuật toán chỉ đếm đúng khi ảnh tách được vật khỏi nền. Ánh sáng và nền ảnh hưởng tới độ chính xác nhiều hơn params.
+
+| Yếu tố | Nên làm | Vì sao |
+|---|---|---|
+| Camera | Cố định, chụp thẳng từ trên xuống, không zoom tự động | Kích thước vật ổn định thì `min_area` mới dùng được |
+| Nền | Một màu, không vân, tương phản với vật (kim loại sáng → nền đen nhám) | Vân gỗ hoặc vết bẩn bị đếm thành vật |
+| Đèn đếm số lượng | **Đèn nền (backlight)**: vật thành bóng đen trên nền trắng | Tương phản cao nhất, không bị phản chiếu kim loại |
+| Đèn khi cần thấy bề mặt | **Đèn vòm tản sáng (dome)** | Kim loại cong, bóng không bị loá |
+| Xếp vật | Không chồng, không chạm nhau; nhiều vật thì dùng khay có ô | Vật dính nhau bị đếm là một |
+| Ánh sáng môi trường | Che chắn, không để nắng chiếu vào | Ánh sáng đổi theo giờ làm ngưỡng lệch |
+
+Nếu không kiểm soát được những điều trên (ảnh chụp tay, nền thay đổi, vật chồng chất), cần dùng detector đã train (RF-DETR), xem mục [Train model RF-DETR](#train-model-rf-detr-apache-20).
+
 ## Đánh giá pipeline (M4)
 
 So sánh các pipeline trên bộ ảnh có nhãn, đi qua cùng `ProcessingService` mà API dùng:
