@@ -1,6 +1,6 @@
 # MVisionAIPlatform.Api
 
-Backend C# (ASP.NET Core minimal API) đứng giữa Web và engine Python `MVisionAIPlatform.VisionProcessing`. Kế hoạch và quyết định: [../docs/backend-plan.md](../docs/backend-plan.md). Trạng thái hiện tại: mốc B0 (khung solution, `/health/live`, correlation id); chưa gọi engine.
+Backend C# (ASP.NET Core minimal API) đứng giữa Web và engine Python `MVisionAIPlatform.VisionProcessing`. Kế hoạch và quyết định: [../docs/backend-plan.md](../docs/backend-plan.md). Hướng dẫn tích hợp engine (luồng, endpoint, lỗi, cấu hình, chạy thử): [docs/integration/vision-engine-integration.md](docs/integration/vision-engine-integration.md). Contract OpenAPI cho Web: [contracts/openapi.json](contracts/openapi.json).
 
 ## Yêu cầu
 
@@ -65,3 +65,13 @@ curl -i -H "X-Correlation-ID: demo-001" http://localhost:5000/health/live
 - Lúc khởi động, `ProfileCheckHostedService` kiểm pipeline và id bước của mọi profile (nền, không chặn khởi động; engine chưa chạy thì ghi cảnh báo và thử lại mỗi 30 giây). `CountSlot` chỉ kiểm được lúc chạy.
 - `Cors:AllowedOrigins` rỗng thì không bật CORS. Development mặc định cho `http://localhost:5173`.
 - `/openapi/v1.json` chỉ có ở môi trường Development. Chạy bằng `dotnet run` phải đứng trong `src/MVisionAIPlatform.Api` (hoặc dùng `--project`) để đọc đúng appsettings.
+
+## Contract OpenAPI
+
+`contracts/openapi.json` được test `OpenApiContractTests` so với tài liệu app sinh ra. Đổi API thì cập nhật contract rồi commit (chỉ được thêm, không đổi hay bỏ trường đã có):
+
+```powershell
+$env:UPDATE_OPENAPI_CONTRACT = "1"
+dotnet test --filter OpenApiContractTests
+Remove-Item Env:UPDATE_OPENAPI_CONTRACT
+```

@@ -1,6 +1,6 @@
 # Kế hoạch backend C# (MVisionAIPlatform.Api)
 
-Trạng thái: **bản đề xuất, chờ duyệt** (2026-12-16, sửa lần 2 sau review kiến trúc). Chưa có dòng code C# nào trong repo. Plan cho Web: [web-plan.md](web-plan.md).
+Trạng thái: **B0–B4 đã cài trên nhánh `feature/backend-csharp`** (khung solution, client engine, kiểm tra một ảnh, batch, contract OpenAPI và tài liệu tích hợp); chưa merge. Các điểm khác với bản đề xuất ở mục 14. Hướng dẫn tích hợp: [MVisionAIPlatform.Api/docs/integration/vision-engine-integration.md](../MVisionAIPlatform.Api/docs/integration/vision-engine-integration.md). Plan cho Web: [web-plan.md](web-plan.md).
 
 Engine Python (`MVisionAIPlatform.VisionProcessing`) **giữ nguyên**: không thêm endpoint, không đổi contract. Backend C# dùng đúng những gì engine đang có.
 
@@ -336,3 +336,17 @@ Web có thể bắt đầu song song từ B2 với API giả (xem [web-plan.md](
 ## 13. Cần duyệt
 
 D1, D3–D9 ở mục 3. Đổi so với bản trước: **D1** chuyển từ NSwag sang DTO viết tay + contract test; thêm **D9** (Web tự vẽ overlay). D2 đã chốt.
+
+
+## 14. Khác với bản đề xuất (khi cài B0–B4)
+
+- **Huỷ request:** trả status 499 không có body (log Information), không bỏ trống status.
+- **`Overrides` của profile** là `IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>>` ngay trong Domain (JSON tuỳ ý theo bước, không kéo phụ thuộc HTTP). Đọc từ cấu hình bằng cách đổi chuỗi `true`/`false`/`null`/số về đúng kiểu JSON.
+- **`/health/ready`** không chỉ hỏi engine: còn kiểm mọi profile với pipeline của engine (503 `PROFILE_MISCONFIGURED` nếu sai); kiểm nền lúc khởi động do `ProfileCheckHostedService`, `InspectionProfileChecker` nằm ở Application.
+- **Form multipart** do endpoint tự đọc (`ReadFormAsync`), không bind `IFormFile`, để bắt lỗi quá dung lượng thành `IMAGE_TOO_LARGE` / `BATCH_TOO_LARGE`; `.DisableAntiforgery()` ghi rõ ý định (không có cookie xác thực).
+- **Quá số ảnh batch** trả 400 `REQUEST_INVALID`; **tổng dung lượng batch** quá `MaxBatchBytes` trả 413 `BATCH_TOO_LARGE`; từng ảnh quá `MaxImageBytes` thành `problem` của ảnh đó.
+- **`summary` của batch:** ảnh có `verdict = null` chỉ được tính vào `total`.
+- **Batch** không có bộ giới hạn đồng thời thứ hai: mọi ảnh bắt đầu cùng lúc và xếp hàng ở cổng của client engine, nên `timing.totalMs` của từng ảnh gồm cả thời gian chờ tới lượt.
+- **Contract OpenAPI của C#** sinh bằng test `OpenApiContractTests` (boot app bằng `WebApplicationFactory`, ghi `/openapi/v1.json` khi đặt `UPDATE_OPENAPI_CONTRACT=1`) thay vì sinh lúc build, để không phải chạy app trong build. Schema lỗi mô tả bằng `ProblemResponse`.
+- **Package thêm ngoài danh sách ban đầu** (MIT): `Microsoft.AspNetCore.OpenApi`, `Microsoft.Extensions.Http`, `Hosting.Abstractions`, `Logging.Abstractions`, `Options.DataAnnotations`, `Configuration.*` (xem `Directory.Packages.props`).
+- **Chưa làm / chưa kiểm:** kiểm tay 413 của Kestrel thật, `BUSY`/`TIMEOUT` thật với engine; database và job bất đồng bộ vẫn để sau.

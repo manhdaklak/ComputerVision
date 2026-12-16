@@ -42,9 +42,29 @@ builder.Services.AddOptions<Microsoft.AspNetCore.Cors.Infrastructure.CorsOptions
         }
     });
 
+// Mặc định "web" cho phép số đọc từ chuỗi; ở đây chỉ ghi JSON nên đặt Strict để schema OpenAPI ghi đúng kiểu số.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict);
+
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+    // Enum nullable bị sinh thêm `null` vào danh sách giá trị; khả năng null đã được nói bởi oneOf của thuộc tính.
+    options.AddSchemaTransformer((schema, _, _) =>
+    {
+        if (schema.Enum is { } values)
+        {
+            for (var i = values.Count - 1; i >= 0; i--)
+            {
+                if (values[i] is null)
+                {
+                    values.RemoveAt(i);
+                }
+            }
+        }
+
+        return Task.CompletedTask;
+    }));
 
 var app = builder.Build();
 

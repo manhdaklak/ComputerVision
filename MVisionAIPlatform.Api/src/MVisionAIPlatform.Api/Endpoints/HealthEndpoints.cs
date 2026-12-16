@@ -1,4 +1,5 @@
 using MVisionAIPlatform.Api.ErrorHandling;
+using MVisionAIPlatform.ApiModels.Common;
 using MVisionAIPlatform.Application.Abstractions;
 using MVisionAIPlatform.Application.Exceptions;
 using MVisionAIPlatform.Application.Features.Profiles;
@@ -10,8 +11,17 @@ public static partial class HealthEndpoints
 {
     public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }));
-        app.MapGet("/health/ready", ReadyAsync);
+        app.MapGet("/health/live", () => Results.Ok(new HealthResponse("ok")))
+            .WithName("getHealthLive")
+            .WithTags("Health")
+            .WithSummary("The process is running.")
+            .Produces<HealthResponse>();
+        app.MapGet("/health/ready", ReadyAsync)
+            .WithName("getHealthReady")
+            .WithTags("Health")
+            .WithSummary("The vision engine answers and every inspection profile matches an engine pipeline.")
+            .Produces<HealthResponse>()
+            .ProducesProblemResponses(StatusCodes.Status503ServiceUnavailable);
         return app;
     }
 
@@ -27,7 +37,7 @@ public static partial class HealthEndpoints
             var issues = await checker.CheckAsync(cancellationToken);
             if (issues.Count == 0)
             {
-                return Results.Ok(new { status = "ok" });
+                return Results.Ok(new HealthResponse("ok"));
             }
 
             var logger = loggers.CreateLogger("MVisionAIPlatform.Api.Health");

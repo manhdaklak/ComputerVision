@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Options;
+using MVisionAIPlatform.Api.ErrorHandling;
 using MVisionAIPlatform.Api.Mapping;
+using MVisionAIPlatform.ApiModels.Inspections;
 using MVisionAIPlatform.Api.Middleware;
 using MVisionAIPlatform.Api.Options;
 using MVisionAIPlatform.Application.Exceptions;
@@ -13,7 +15,20 @@ public static class BatchEndpoints
     public static IEndpointRouteBuilder MapBatchEndpoints(this IEndpointRouteBuilder app)
     {
         // Xem ghi chú antiforgery ở InspectionEndpoints: form được đọc thủ công, API không dùng cookie xác thực.
-        app.MapPost("/api/v1/inspections/batch", InspectBatchAsync).DisableAntiforgery();
+        app.MapPost("/api/v1/inspections/batch", InspectBatchAsync)
+            .DisableAntiforgery()
+            .WithName("createBatchInspection")
+            .WithTags("Inspections")
+            .WithSummary("Inspects several images with one profile.")
+            .WithDescription(
+                "Returns 200 once every image was processed, even if some failed; failures are in items[].problem. "
+                + "Images that cannot be judged are items with verdict Retake. Result images are never returned in a batch. "
+                + "Items with a null verdict (profile without expectedCount) count only in summary.total.")
+            .DocumentMultipartBody<BatchUploadForm>()
+            .Produces<BatchInspectionResponse>()
+            .ProducesProblemResponses(
+                StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound, StatusCodes.Status413PayloadTooLarge,
+                StatusCodes.Status500InternalServerError);
         return app;
     }
 
