@@ -12,6 +12,16 @@ Hướng dẫn này đi từ đầu đến cuối trong một notebook Kaggle:
 > - `onnxruntime-gpu` 1.32 có khớp CUDA của Kaggle không;
 > - hai script `.sh` có chạy đúng trên Linux không.
 
+> **Google Colab (đã chạy được, 2026-12-16):** không cần xác minh số điện thoại, Internet bật sẵn, có GPU T4 miễn phí theo hạn mức. Các bước giống hệt bên dưới, chỉ đổi `/kaggle/working` thành `/content`. Code đưa lên bằng file zip từ `git archive`, upload qua bảng **Tệp**, nên không cần token GitHub. Một ô là đủ:
+>
+> ```python
+> import zipfile; zipfile.ZipFile('/content/vision-src.zip').extractall('/content/cv')
+> !cd /content/cv/MVisionAIPlatform.VisionProcessing && chmod +x scripts/*.sh && scripts/bootstrap.sh 2>&1 | tail -15
+> !cd /content/cv/MVisionAIPlatform.VisionProcessing && scripts/uv.sh run pytest -q -W error > /content/pytest.txt 2>&1; tail -30 /content/pytest.txt
+> ```
+>
+> Máy Colab không có `python3-venv` (Kaggle có thể cũng vậy); từ bản này `bootstrap.sh` tự chuyển sang cài `uv` bằng `pip --target`. Muốn dùng GPU: **Thời gian chạy → Thay đổi loại thời gian chạy → T4 GPU**.
+
 Mỗi khối code dưới đây là **một cell** trong notebook. Cell bắt đầu bằng `%%bash` là cell shell; cell còn lại là Python.
 
 ## 0. Chuẩn bị notebook
@@ -27,9 +37,9 @@ Mỗi khối code dưới đây là **một cell** trong notebook. Cell bắt đ
 
 ## 1. Đưa code lên Kaggle
 
-Repo hiện chưa có remote GitHub, nên cách đơn giản nhất là đóng gói code thành một Kaggle Dataset.
+Có hai cách. Cách B (clone từ GitHub) tiện hơn khi code thay đổi thường xuyên, vì chỉ cần chạy lại cell; cách A không cần token.
 
-**Cách A: zip từ máy dev (khuyên dùng).** Chạy tại thư mục gốc repo:
+**Cách A: zip từ máy dev.** Chạy tại thư mục gốc repo:
 
 ```powershell
 git archive --format=zip -o vision-src.zip HEAD
@@ -49,8 +59,8 @@ cp -r /kaggle/input/vision-src /kaggle/working/cv
 ls /kaggle/working/cv
 ```
 
-**Cách B: clone từ GitHub private** (khi repo đã có remote):
-- Tạo một GitHub fine-grained token **chỉ có quyền đọc** repo này.
+**Cách B: clone từ GitHub private** (repo `manhdaklak/ComputerVision`):
+- Tạo một GitHub fine-grained token **chỉ có quyền đọc** repo này: GitHub → Settings → Developer settings → Fine-grained tokens → Repository access: chỉ chọn `ComputerVision` → Permissions: Contents = Read-only.
 - Lưu token vào **Add-ons → Secrets** với tên `GITHUB_TOKEN`. Không dán token thẳng vào notebook.
 
 ```python
@@ -59,7 +69,7 @@ from kaggle_secrets import UserSecretsClient
 import subprocess
 
 token = UserSecretsClient().get_secret("GITHUB_TOKEN")
-repo = "github.com/<owner>/<repo>.git"  # thay bằng repo của bạn
+repo = "github.com/manhdaklak/ComputerVision.git"
 subprocess.run(["git", "clone", "--depth", "1", f"https://{token}@{repo}", "/kaggle/working/cv"], check=True)
 ```
 
@@ -82,7 +92,7 @@ cd /kaggle/working/cv/MVisionAIPlatform.VisionProcessing
 scripts/uv.sh run pytest -q -W error
 ```
 
-- **Kết quả mong đợi:** mọi test đều pass (482 test tại commit `e0bc176`), mất khoảng 30–60 giây.
+- **Kết quả mong đợi:** mọi test đều pass (499 test sau khi thêm `count-loose`), mất khoảng 30–60 giây.
 - **Test fail trên Linux nhưng pass trên Windows:** khả năng cao do khác biệt OpenCV/codec. Lưu output vào file và mang về để phân tích:
 
   ```bash
