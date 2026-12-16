@@ -115,7 +115,7 @@ Ví dụ thật (4 ảnh: OK, NG, ảnh xám → Retake, một file `.gif` bị 
 | Multipart | Part `request` là JSON (`application/json`) gồm `pipeline_id`, `overrides`, `options.return_images`, `options.include_polygons`; part `image` có tên file và content type của file. Dựng lại **mỗi lần thử** và tua stream ảnh về đầu; `Content-Length` tính được nên engine không trả 411 |
 | Header | Gửi `X-Correlation-ID`. **Không** gửi `X-Request-ID` (engine không đọc, luôn tự sinh `request_id`) |
 | JSON | `System.Text.Json`, `SnakeCaseLower`; DTO viết tay trong `Infrastructure/VisionEngine/Contracts`, chỉ đọc trường C# cần, bỏ qua trường mới của engine |
-| Timeout | `HttpClient.Timeout` vô hạn; mỗi lần thử có timeout `VisionEngine:TimeoutSeconds`. Hết giờ trả `ENGINE_TIMEOUT` (504, không retry). Người dùng huỷ khác với hết giờ: huỷ thì không có response, chỉ ghi log Information |
+| Timeout | `HttpClient.Timeout` vô hạn; mỗi lần thử có timeout `VisionEngine:TimeoutSeconds`. Hết giờ trả `ENGINE_TIMEOUT` (504, không retry). Người dùng huỷ khác với hết giờ: huỷ thì không có response (framework đặt 499, xem bảng lỗi) |
 | Đồng thời | Một `SemaphoreSlim(MaxConcurrentRequests)` dùng chung cho cả ứng dụng. Cổng được nhả trong lúc chờ `Retry-After` |
 | Retry | Chỉ khi engine trả 503 `BUSY` (chờ `Retry-After`, mặc định 1 giây, tối đa 30 giây) hoặc không kết nối được. Tối đa `BusyRetryCount` lần. Không retry 4xx, 500, 504, timeout |
 | Contract test | `EngineContractTests` so tên trường và trường bắt buộc của DTO với `openapi.json` của engine |
@@ -151,7 +151,7 @@ Lỗi trả `application/problem+json` (RFC 9457) kèm các key `code`, `categor
 | Engine 504 `TIMEOUT`; C# hết thời gian chờ | `ENGINE_TIMEOUT` | `timeout` | 504 | có |
 | Không kết nối được engine | `ENGINE_UNREACHABLE` | `communication` | 503 | có |
 | JSON hỏng, status hoặc code engine lạ | `ENGINE_BAD_RESPONSE` | `communication` | 502 | không |
-| Người dùng huỷ request | — | — | 499, không có body, log Information | — |
+| Người dùng huỷ request | — | — | 499 do framework đặt, không có body; log mức Debug của `ExceptionHandlerMiddleware` (log "Request finished" Information có status 499), không có log lỗi | — |
 
 `detail` là câu cố định theo `code`: không chuyển `detail` của engine ra Web (có thể chứa đường dẫn, tên bước); chi tiết nằm ở log kèm mã gốc của engine. Ví dụ thật:
 

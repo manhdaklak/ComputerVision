@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using MVisionAIPlatform.Application.Abstractions;
 
 namespace MVisionAIPlatform.IntegrationTests;
@@ -25,6 +26,7 @@ public sealed class ApiTestHost : IDisposable
                 builder.UseSetting(key, value);
             }
 
+            builder.ConfigureLogging(logging => logging.AddProvider(new CaptureLoggerProvider(Logs)));
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IVisionEngine>();
@@ -34,6 +36,8 @@ public sealed class ApiTestHost : IDisposable
     }
 
     public FakeVisionEngine Engine { get; }
+
+    public CaptureLoggerProvider.Entries Logs { get; } = new();
 
     public HttpClient CreateClient() => _factory.CreateClient();
 
@@ -60,5 +64,49 @@ public sealed class ApiTestHost : IDisposable
         }
 
         return form;
+    }
+}
+
+public sealed record LogEntry(string Category, LogLevel Level, string Message);
+
+public sealed class CaptureLoggerProvider(CaptureLoggerProvider.Entries sink) : ILoggerProvider
+{
+    public sealed class Entries
+    {
+        private readonly List<LogEntry> _items = [];
+
+        public IReadOnlyList<LogEntry> Snapshot()
+        {
+            lock (_items)
+            {
+                return [.. _items];
+            }
+        }
+
+        internal void Add(LogEntry entry)
+        {
+            lock (_items)
+            {
+                _items.Add(entry);
+            }
+        }
+    }
+
+    public ILogger CreateLogger(string categoryName) => new CaptureLogger(categoryName, sink);
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class CaptureLogger(string category, Entries sink) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            sink.Add(new LogEntry(category, logLevel, formatter(state, exception)));
     }
 }

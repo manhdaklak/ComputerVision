@@ -7,13 +7,7 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
-        {
-            LogCancelled();
-            httpContext.Response.StatusCode = 499;
-            return true;
-        }
-
+        // Huỷ do client không tới đây: ExceptionHandlerMiddleware của framework bắt trước, đặt 499 và log mức Debug.
         var error = ApiError.From(exception);
         if (error is null)
         {
@@ -36,9 +30,6 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
         await ProblemWriter.WriteAsync(httpContext, error);
         return true;
     }
-
-    [LoggerMessage(EventId = 20, Level = LogLevel.Information, Message = "Request cancelled by the caller.")]
-    private partial void LogCancelled();
 
     [LoggerMessage(EventId = 21, Level = LogLevel.Error, Message = "Unhandled exception.")]
     private partial void LogUnhandled(Exception exception);

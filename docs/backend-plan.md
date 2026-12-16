@@ -340,7 +340,7 @@ D1, D3–D9 ở mục 3. Đổi so với bản trước: **D1** chuyển từ NS
 
 ## 14. Khác với bản đề xuất (khi cài B0–B4)
 
-- **Huỷ request:** trả status 499 không có body (log Information), không bỏ trống status.
+- **Huỷ request:** do `ExceptionHandlerMiddleware` của framework xử lý: status 499, không có body, log mức Debug (log "Request finished" mức Information có status 499). `IExceptionHandler` của ta không chạy cho trường hợp này (đã kiểm bằng integration test, nhánh riêng đã bỏ vì không bao giờ chạy), nên không có log Information riêng như kế hoạch ban đầu.
 - **`Overrides` của profile** là `IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>>` ngay trong Domain (JSON tuỳ ý theo bước, không kéo phụ thuộc HTTP). Đọc từ cấu hình bằng cách đổi chuỗi `true`/`false`/`null`/số về đúng kiểu JSON.
 - **`/health/ready`** không chỉ hỏi engine: còn kiểm mọi profile với pipeline của engine (503 `PROFILE_MISCONFIGURED` nếu sai); kiểm nền lúc khởi động do `ProfileCheckHostedService`, `InspectionProfileChecker` nằm ở Application.
 - **Form multipart** do endpoint tự đọc (`ReadFormAsync`), không bind `IFormFile`, để bắt lỗi quá dung lượng thành `IMAGE_TOO_LARGE` / `BATCH_TOO_LARGE`; `.DisableAntiforgery()` ghi rõ ý định (không có cookie xác thực).

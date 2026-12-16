@@ -18,6 +18,9 @@ public sealed class FakeVisionEngine : IVisionEngine
 
     public Exception? ReadyFailure { get; set; }
 
+    /// <summary>Khi đặt, ProcessAsync chờ nó (kèm token của request) thay vì dùng <see cref="Handler"/>.</summary>
+    public Func<CancellationToken, Task<VisionResult>>? AsyncHandler { get; set; }
+
     public Dictionary<string, VisionPipeline> Pipelines { get; } = new()
     {
         ["count-tray"] = new("count-tray", ["tray", "count"]),
@@ -46,6 +49,11 @@ public sealed class FakeVisionEngine : IVisionEngine
         lock (_lock)
         {
             Sent.Add(new SentImage(request, copy.ToArray(), fileName, contentType));
+        }
+
+        if (AsyncHandler is not null)
+        {
+            return AsyncHandler(cancellationToken);
         }
 
         try
