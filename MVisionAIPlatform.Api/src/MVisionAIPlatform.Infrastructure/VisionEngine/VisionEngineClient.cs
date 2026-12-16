@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MVisionAIPlatform.Application.Abstractions;
@@ -163,7 +164,7 @@ internal sealed partial class VisionEngineClient(
         imageContent.Headers.ContentType = MediaTypeHeaderValue.TryParse(contentType, out var parsed)
             ? parsed
             : new MediaTypeHeaderValue("application/octet-stream");
-        form.Add(imageContent, "image", string.IsNullOrWhiteSpace(fileName) ? "image" : fileName);
+        form.Add(imageContent, "image", EngineFileName(fileName));
 
         var message = new HttpRequestMessage(HttpMethod.Post, "v1/process") { Content = form };
         if (CorrelationIdFormat.IsValid(request.CorrelationId))
@@ -173,6 +174,19 @@ internal sealed partial class VisionEngineClient(
 
         return message;
     }
+
+    /// <summary>
+    /// Tên file người dùng không được gửi sang engine: ký tự <c>"</c> hoặc CR/LF làm hỏng header Content-Disposition
+    /// và engine không cần tên. Chỉ giữ phần mở rộng an toàn để engine còn đoán được định dạng.
+    /// </summary>
+    internal static string EngineFileName(string? fileName)
+    {
+        var match = fileName is null ? null : SafeExtension().Match(fileName);
+        return match is { Success: true } ? "image" + match.Value : "image";
+    }
+
+    [GeneratedRegex(@"\.[A-Za-z0-9]{1,5}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex SafeExtension();
 
     private async Task<EngineResponse> SendAsync(HttpRequestMessage message, CancellationToken cancellationToken)
     {

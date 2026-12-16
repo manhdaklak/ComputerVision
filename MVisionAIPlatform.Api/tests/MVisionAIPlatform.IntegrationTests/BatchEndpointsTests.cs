@@ -69,6 +69,29 @@ public class BatchEndpointsTests
     }
 
     [Fact]
+    public async Task Hostile_file_names_do_not_break_the_batch_and_are_echoed_as_plain_json()
+    {
+        using var host = new ApiTestHost();
+        using var client = host.CreateClient();
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent("tray-screw-a"), "profileId");
+        foreach (var name in new[] { "a\\\"b.png", "x%0D%0Ay.png" })
+        {
+            var file = new ByteArrayContent([1, 2, 3]);
+            file.Headers.ContentType = MediaTypeHeaderValue.Parse("image/png");
+            file.Headers.TryAddWithoutValidation("Content-Disposition", $"form-data; name=\"images\"; filename=\"{name}\"");
+            form.Add(file);
+        }
+
+        using var response = await client.PostAsync(Url, form);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await Json(response);
+        Assert.Equal(2, body.GetProperty("summary").GetProperty("ok").GetInt32());
+        Assert.Equal(2, host.Engine.Sent.Count);
+    }
+
+    [Fact]
     public async Task One_bad_file_becomes_an_item_problem_and_the_batch_still_returns_200()
     {
         using var host = new ApiTestHost();

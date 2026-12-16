@@ -147,6 +147,25 @@ public class VisionEngineClientTests
         Assert.Equal(ImageBytes, image.Body);
     }
 
+    [Theory]
+    [InlineData("a\"b.png", "image.png")]
+    [InlineData("line1\r\nInjected: yes.jpg", "image.jpg")]
+    [InlineData("C:\\dir\\photo.PNG", "image.PNG")]
+    [InlineData("noextension", "image")]
+    [InlineData("weird.p\"ng", "image")]
+    [InlineData("tiếng-việt.tiff", "image.tiff")]
+    [InlineData("", "image")]
+    public async Task Process_never_sends_the_users_file_name_to_the_engine(string fileName, string expectedSent)
+    {
+        var handler = new FakeEngineHandler().Enqueue(Ok());
+        var (client, _) = Create(handler);
+
+        await client.ProcessAsync(Request(), new MemoryStream(ImageBytes), fileName, "image/png", CancellationToken.None);
+
+        var image = Assert.Single(Assert.Single(handler.Requests).Parts, p => p.Name == "image");
+        Assert.Equal(expectedSent, image.FileName);
+    }
+
     [Fact]
     public async Task Process_sends_correlation_header_and_never_request_id()
     {
