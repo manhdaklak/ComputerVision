@@ -11,3 +11,8 @@ __pycache__/
 htmlcov/
 # Model weights are large binaries; distribute them outside git
 *.onnx
+# Images, datasets, benchmark reports and training runs stay out of git (README uses
+# data/, reports/ and runs/ inside this folder); anchored so tests/data is kept
+/data/
+/reports/
+/runs/
