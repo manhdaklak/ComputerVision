@@ -50,3 +50,18 @@ curl -i -H "X-Correlation-ID: demo-001" http://localhost:5000/health/live
 - `MaxConcurrentRequests` bằng `max_concurrent_jobs` của engine.
 
 `/health/ready` gọi `/health/ready` của engine: 200 khi engine sẵn sàng, 503 kèm `code` và `category` khi không.
+
+## API cho Web (B2)
+
+| Method | URL | Ghi chú |
+|---|---|---|
+| `GET` | `/api/v1/inspection-profiles` | `id`, `displayName`, `expectedCount` |
+| `GET` | `/api/v1/inspection-limits` | `maxImageBytes`, `maxBatchImages`, `maxBatchBytes`, `acceptedFormats` |
+| `POST` | `/api/v1/inspections` | multipart: `image` (JPEG/PNG/BMP/TIFF, một file) + `profileId` |
+| `GET` | `/health/live`, `/health/ready` | `ready` hỏi engine và kiểm profile với pipeline của engine |
+
+- Lỗi trả `application/problem+json` có thêm `code`, `category`, `retryable`, `requestId`, `correlationId` (và `engineRequestId` khi có). Ảnh cần chụp lại (`IMAGE_QUALITY`, `TRAY_NOT_FOUND`) trả 200 với `verdict = "Retake"`.
+- Profile khai báo trong `InspectionProfiles` (appsettings). `Overrides` là tham số ghi đè theo id bước; vì cấu hình chỉ có chuỗi nên `true`/`false`/số được đổi về đúng kiểu JSON, mảng là các key `0`, `1`, ...
+- Lúc khởi động, `ProfileCheckHostedService` kiểm pipeline và id bước của mọi profile (nền, không chặn khởi động; engine chưa chạy thì ghi cảnh báo và thử lại mỗi 30 giây). `CountSlot` chỉ kiểm được lúc chạy.
+- `Cors:AllowedOrigins` rỗng thì không bật CORS. Development mặc định cho `http://localhost:5173`.
+- `/openapi/v1.json` chỉ có ở môi trường Development. Chạy bằng `dotnet run` phải đứng trong `src/MVisionAIPlatform.Api` (hoặc dùng `--project`) để đọc đúng appsettings.

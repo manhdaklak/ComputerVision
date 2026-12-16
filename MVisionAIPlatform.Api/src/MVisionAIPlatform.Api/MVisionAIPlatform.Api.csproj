@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <ProjectReference Include="..\MVisionAIPlatform.Application\MVisionAIPlatform.Application.csproj" />
     <ProjectReference Include="..\MVisionAIPlatform.ApiModels\MVisionAIPlatform.ApiModels.csproj" />
     <ProjectReference Include="..\MVisionAIPlatform.Domain\MVisionAIPlatform.Domain.csproj" />

@@ -1,73 +1,70 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using MVisionAIPlatform.Application.Abstractions;
 using MVisionAIPlatform.Application.Exceptions;
 using MVisionAIPlatform.Shared.Enums;
 
 namespace MVisionAIPlatform.IntegrationTests;
 
-public class HealthReadyTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public class HealthReadyTests
 {
-    private HttpClient CreateClient(IVisionEngine engine) =>
-        factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
-            services.AddSingleton(engine))).CreateClient();
-
     [Fact]
-    public async Task Ready_returns_200_when_engine_is_ready()
+    public async Task Ready_returns_200_when_engine_and_profiles_are_fine()
     {
-        using var client = CreateClient(new StubEngine(null));
+        using var host = new ApiTestHost();
+        using var client = host.CreateClient();
 
         using var response = await client.GetAsync("/health/ready");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("ok", body.GetProperty("status").GetString());
+        Assert.Equal("ok", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
     }
 
     [Fact]
-    public async Task Ready_returns_503_with_code_and_category_when_engine_is_down()
+    public async Task Ready_returns_503_problem_details_when_engine_is_down()
     {
-        var failure = new VisionEngineException(
-            ErrorCodes.EngineUnreachable, ErrorCategory.Communication, retryable: true, "refused");
-        using var client = CreateClient(new StubEngine(failure));
+        using var host = new ApiTestHost();
+        host.Engine.ReadyFailure = FakeVisionEngine.Failure(ErrorCodes.EngineUnreachable, ErrorCategory.Communication, true);
+        using var client = host.CreateClient();
+
+        using var response = await client.GetAsync("/health/ready");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("ENGINE_UNREACHABLE", body.GetProperty("code").GetString());
+        Assert.Equal("communication", body.GetProperty("category").GetString());
+        Assert.True(body.GetProperty("retryable").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Ready_returns_503_when_a_profile_points_to_a_missing_pipeline()
+    {
+        using var host = new ApiTestHost();
+        host.Engine.Pipelines.Remove("count-tray");
+        using var client = host.CreateClient();
 
         using var response = await client.GetAsync("/health/ready");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("ENGINE_UNREACHABLE", body.GetProperty("code").GetString());
-        Assert.Equal("communication", body.GetProperty("category").GetString());
+        Assert.Equal("PROFILE_MISCONFIGURED", body.GetProperty("code").GetString());
+        Assert.Equal("configuration", body.GetProperty("category").GetString());
     }
 
     [Fact]
     public async Task Ready_returns_503_when_real_client_cannot_connect()
     {
         // Cổng 1 không có dịch vụ nào lắng nghe: kiểm đường DI thật (HttpClient, options) đến /health/ready.
-        using var client = factory.WithWebHostBuilder(builder => builder.UseSetting("VisionEngine:BaseUrl", "http://127.0.0.1:1"))
-            .CreateClient();
+        var settings = new Dictionary<string, string?> { ["VisionEngine:BaseUrl"] = "http://127.0.0.1:1" };
+        using var factory = new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder => builder.UseSetting("VisionEngine:BaseUrl", settings["VisionEngine:BaseUrl"]));
+        using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/health/ready");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("ENGINE_UNREACHABLE", body.GetProperty("code").GetString());
-    }
-
-    private sealed class StubEngine(VisionEngineException? readyFailure) : IVisionEngine
-    {
-        public Task CheckReadyAsync(CancellationToken cancellationToken) =>
-            readyFailure is null ? Task.CompletedTask : Task.FromException(readyFailure);
-
-        public Task<VisionPipeline?> GetPipelineAsync(string pipelineId, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<VisionResult> ProcessAsync(
-            VisionRequest request, Stream image, string fileName, string contentType, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
     }
 }

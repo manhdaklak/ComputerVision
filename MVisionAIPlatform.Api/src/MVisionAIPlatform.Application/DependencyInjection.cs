@@ -1,9 +1,17 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using MVisionAIPlatform.Application.Features.Inspections;
+using MVisionAIPlatform.Application.Features.Profiles;
 
 namespace MVisionAIPlatform.Application;
 
 public static class DependencyInjection
 {
-    // Chưa có service nào ở B0; B2 đăng ký InspectionService tại đây.
-    public static IServiceCollection AddApplication(this IServiceCollection services) => services;
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<InspectionService>();
+        services.AddScoped<InspectionProfileChecker>();
+        return services;
+    }
 }

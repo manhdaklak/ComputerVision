@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using MVisionAIPlatform.Application.Abstractions;
+using MVisionAIPlatform.Infrastructure.InspectionProfiles;
 using MVisionAIPlatform.Infrastructure.VisionEngine;
 
 namespace MVisionAIPlatform.Infrastructure;
@@ -19,6 +21,18 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(VisionEngineOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        services.AddOptions<InspectionProfilesOptions>()
+            .Configure(options =>
+            {
+                var loaded = InspectionProfilesOptions.Load(configuration);
+                options.Profiles = loaded.Profiles;
+                options.LoadErrors = loaded.LoadErrors;
+            })
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<InspectionProfilesOptions>, InspectionProfilesValidator>();
+        services.AddSingleton<IInspectionProfileProvider, ConfigInspectionProfileProvider>();
+        services.AddHostedService<ProfileCheckHostedService>();
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(sp =>
