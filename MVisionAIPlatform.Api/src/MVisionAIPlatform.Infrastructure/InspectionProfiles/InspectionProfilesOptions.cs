@@ -20,7 +20,7 @@ public sealed class InspectionProfilesOptions
         var profiles = new List<InspectionProfile>();
         var errors = new List<string>();
         var index = 0;
-        foreach (var section in configuration.GetSection(SectionName).GetChildren().OrderBy(s => s.Key, StringComparer.Ordinal))
+        foreach (var section in configuration.GetSection(SectionName).GetChildren())
         {
             var where = $"{SectionName}[{index++}]";
             var expectedText = section["ExpectedCount"];
@@ -67,11 +67,15 @@ public sealed class InspectionProfilesOptions
             var parameters = step.GetChildren().ToList();
             if (parameters.Count == 0)
             {
-                errors.Add($"{where}: Overrides.{step.Key} must be an object of parameters.");
+                errors.Add($"{where}: Overrides.{step.Key} has no parameters (an empty object or a plain value); remove the step or give it parameters.");
                 continue;
             }
 
-            result[step.Key] = parameters.ToDictionary(p => p.Key, ConfigurationJson.ToJsonElement);
+            var stepErrors = new List<string>();
+            result[step.Key] = parameters.ToDictionary(
+                p => p.Key,
+                p => ConfigurationJson.ToJsonElement(p, $"Overrides.{step.Key}.{p.Key}", stepErrors));
+            errors.AddRange(stepErrors.Select(e => $"{where}: {e}"));
         }
 
         return result;

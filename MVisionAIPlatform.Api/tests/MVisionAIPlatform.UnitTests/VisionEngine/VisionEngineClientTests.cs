@@ -143,7 +143,7 @@ public class VisionEngineClientTests
 
         var image = Assert.Single(sent.Parts, p => p.Name == "image");
         Assert.Equal("image/png", image.ContentType);
-        Assert.Equal("tray.png", image.FileName);
+        Assert.Equal("image.png", image.FileName);
         Assert.Equal(ImageBytes, image.Body);
     }
 

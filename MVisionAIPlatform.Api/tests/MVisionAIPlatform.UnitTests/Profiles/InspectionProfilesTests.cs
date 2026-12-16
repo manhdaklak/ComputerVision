@@ -41,6 +41,16 @@ public class InspectionProfilesTests
     }
 
     [Fact]
+    public void Profiles_keep_numeric_order_with_more_than_ten_entries()
+    {
+        var values = Enumerable.Range(0, 12).SelectMany(i => Valid($"InspectionProfiles:{i}", $"p{i}")).ToArray();
+
+        var options = InspectionProfilesOptions.Load(Config(values));
+
+        Assert.Equal(Enumerable.Range(0, 12).Select(i => $"p{i}"), options.Profiles.Select(p => p.Id));
+    }
+
+    [Fact]
     public void Full_profile_binds_all_fields_and_typed_overrides()
     {
         var configuration = Config(
@@ -68,6 +78,56 @@ public class InspectionProfilesTests
         Assert.True(tray["enabled"].GetBoolean());
         Assert.Equal("[[10,20],[30,40]]", tray["points"].GetRawText());
         Assert.Equal(JsonValueKind.Number, tray["points"][0][0].ValueKind);
+    }
+
+    private static IConfiguration JsonConfig(string overridesJson)
+    {
+        var json = "{\"InspectionProfiles\":[{\"Id\":\"a\",\"DisplayName\":\"A\",\"PipelineId\":\"p\",\"Overrides\":" + overridesJson + "}]}";
+        return new ConfigurationBuilder().AddJsonStream(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json))).Build();
+    }
+
+    // Provider JSON của .NET làm mất thông tin: [] thành chuỗi rỗng, {} thành null. Không đoán mà từ chối rõ ràng.
+    [Theory]
+    [InlineData("""{"s":{"p":[]}}""", "Overrides.s.p")]
+    [InlineData("""{"s":{"p":{}}}""", "Overrides.s.p")]
+    [InlineData("""{"s":{"p":""}}""", "Overrides.s.p")]
+    [InlineData("""{"s":{"p":null}}""", "Overrides.s.p")]
+    [InlineData("""{"s":{"p":[1,""]}}""", "Overrides.s.p")]
+    [InlineData("""{"s":{}}""", "Overrides.s")]
+    [InlineData("""{"s":{"q":1,"p":{"inner":[]}}}""", "Overrides.s.p.inner")]
+    public void Ambiguous_empty_override_values_are_rejected_at_startup(string overridesJson, string path)
+    {
+        var errors = Errors(JsonConfig(overridesJson));
+
+        Assert.Contains(errors, e => e.Contains(path, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Absent_or_empty_overrides_object_means_no_overrides()
+    {
+        var profile = Assert.Single(InspectionProfilesOptions.Load(JsonConfig("{}")).Profiles);
+
+        Assert.Empty(profile.Overrides);
+        Assert.Empty(Errors(JsonConfig("{}")));
+    }
+
+    [Fact]
+    public void Json_values_keep_their_types_except_for_the_documented_limits()
+    {
+        var configuration = JsonConfig("""{"s":{"num":1,"flag":true,"text":"abc","list":[1,2],"nested":{"a":0.5},"strNum":"1","strBool":"true","zeroOne":{"0":"x","1":"y"}}}""");
+
+        var s = Assert.Single(InspectionProfilesOptions.Load(configuration).Profiles).Overrides["s"];
+
+        Assert.Equal(1, s["num"].GetInt32());
+        Assert.True(s["flag"].GetBoolean());
+        Assert.Equal("abc", s["text"].GetString());
+        Assert.Equal("[1,2]", s["list"].GetRawText());
+        Assert.Equal("""{"a":0.5}""", s["nested"].GetRawText());
+        // Giới hạn đã tài liệu hoá: chuỗi số/boolean thành số/boolean, object key 0,1 thành mảng.
+        Assert.Equal(JsonValueKind.Number, s["strNum"].ValueKind);
+        Assert.Equal(JsonValueKind.True, s["strBool"].ValueKind);
+        Assert.Equal("""["x","y"]""", s["zeroOne"].GetRawText());
+        Assert.Empty(Errors(configuration));
     }
 
     [Fact]

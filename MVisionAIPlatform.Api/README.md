@@ -61,7 +61,7 @@ curl -i -H "X-Correlation-ID: demo-001" http://localhost:5000/health/live
 | `GET` | `/health/live`, `/health/ready` | `ready` hỏi engine và kiểm profile với pipeline của engine |
 
 - Lỗi trả `application/problem+json` có thêm `code`, `category`, `retryable`, `requestId`, `correlationId` (và `engineRequestId` khi có). Ảnh cần chụp lại (`IMAGE_QUALITY`, `TRAY_NOT_FOUND`) trả 200 với `verdict = "Retake"`.
-- Profile khai báo trong `InspectionProfiles` (appsettings). `Overrides` là tham số ghi đè theo id bước; vì cấu hình chỉ có chuỗi nên `true`/`false`/số được đổi về đúng kiểu JSON, mảng là các key `0`, `1`, ...
+- Profile khai báo trong `InspectionProfiles` (appsettings). `Overrides` là tham số ghi đè theo id bước; vì cấu hình chỉ có chuỗi nên chuỗi `"true"`/`"false"`/chuỗi số bị đổi thành boolean/số, mảng là các key `0`, `1`, ... (object có đúng các key đó cũng thành mảng). Chuỗi rỗng, `null`, `[]` và `{}` không phân biệt được trong cấu hình nên bị từ chối lúc khởi động: bỏ key đi để dùng mặc định của engine.
 - Lúc khởi động, `ProfileCheckHostedService` kiểm pipeline và id bước của mọi profile (nền, không chặn khởi động; engine chưa chạy thì ghi cảnh báo và thử lại mỗi 30 giây). `CountSlot` chỉ kiểm được lúc chạy.
 - `Cors:AllowedOrigins` rỗng thì không bật CORS. Development mặc định cho `http://localhost:5173`.
 - `/openapi/v1.json` chỉ có ở môi trường Development. Chạy bằng `dotnet run` phải đứng trong `src/MVisionAIPlatform.Api` (hoặc dùng `--project`) để đọc đúng appsettings.
