@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using MVisionAIPlatform.Application.Exceptions;
@@ -355,6 +356,55 @@ public class InspectionEndpointsTests
     }
 
     [Fact]
+    public async Task Chunked_body_over_the_multipart_limit_is_413_even_without_content_length()
+    {
+        using var host = new ApiTestHost(new() { ["VisionEngine:MaxImageBytes"] = "1000" });
+        using var client = host.CreateClient();
+        using var form = ApiTestHost.Form(image: new byte[2 * 1024 * 1024]);
+        using var content = new UnknownLengthContent(await form.ReadAsByteArrayAsync(), form.Headers.ContentType!);
+
+        using var response = await client.PostAsync(Url, content);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.Equal("IMAGE_TOO_LARGE", (await Json(response)).GetProperty("code").GetString());
+        Assert.Empty(host.Engine.Sent);
+    }
+
+    [Fact]
+    public async Task Boundary_over_the_framework_limit_is_400_not_413()
+    {
+        using var host = new ApiTestHost();
+        using var client = host.CreateClient();
+        var boundary = new string('b', 200);
+        var body = $"--{boundary}\r\nContent-Disposition: form-data; name=\"profileId\"\r\n\r\ntray-screw-a\r\n--{boundary}--\r\n";
+        using var content = new ByteArrayContent(System.Text.Encoding.ASCII.GetBytes(body));
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse($"multipart/form-data; boundary={boundary}");
+
+        using var response = await client.PostAsync(Url, content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await Json(response);
+        Assert.Equal("REQUEST_INVALID", problem.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Hostile_quoted_file_name_is_accepted()
+    {
+        using var host = new ApiTestHost();
+        using var client = host.CreateClient();
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent("tray-screw-a"), "profileId");
+        var file = new ByteArrayContent([1, 2, 3]);
+        file.Headers.ContentType = MediaTypeHeaderValue.Parse("image/png");
+        file.Headers.TryAddWithoutValidation("Content-Disposition", "form-data; name=\"image\"; filename=\"a\\\"b.png\"");
+        form.Add(file);
+
+        using var response = await client.PostAsync(Url, form);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Image_exactly_at_MaxImageBytes_is_accepted()
     {
         using var host = new ApiTestHost(new() { ["VisionEngine:MaxImageBytes"] = "1000" });
@@ -474,5 +524,26 @@ public class InspectionEndpointsTests
         }
 
         Assert.Empty(host.Engine.Sent);
+    }
+
+    /// <summary>Body có độ dài không biết trước: HttpClient gửi chunked, không có Content-Length.</summary>
+    private sealed class UnknownLengthContent : HttpContent
+    {
+        private readonly byte[] _bytes;
+
+        public UnknownLengthContent(byte[] bytes, MediaTypeHeaderValue contentType)
+        {
+            _bytes = bytes;
+            Headers.ContentType = contentType;
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context) =>
+            stream.WriteAsync(_bytes, 0, _bytes.Length);
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = -1;
+            return false;
+        }
     }
 }

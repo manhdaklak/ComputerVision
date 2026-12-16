@@ -8,6 +8,8 @@ public static class UploadRules
     /// <summary>Phần dư cho phần multipart ngoài ảnh (tên field, boundary, profileId).</summary>
     public const long MultipartOverheadBytes = 1024 * 1024;
 
+    private const string MultipartBodyLimitMessage = "Multipart body length limit";
+
     public static readonly string[] AcceptedFormats = ["JPEG", "PNG", "BMP", "TIFF"];
 
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff" };
@@ -61,8 +63,10 @@ public static class UploadRules
         {
             throw tooLarge();
         }
-        catch (InvalidDataException ex) when (ex.Message.Contains("limit", StringComparison.OrdinalIgnoreCase))
+        catch (InvalidDataException ex) when (ex.Message.StartsWith(MultipartBodyLimitMessage, StringComparison.Ordinal))
         {
+            // Framework không có kiểu riêng cho trường hợp này; các giới hạn khác (boundary, header, số field)
+            // cũng ném InvalidDataException nhưng là request sai, không phải quá lớn.
             throw tooLarge();
         }
         catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException or IOException
