@@ -40,3 +40,13 @@ curl -i -H "X-Correlation-ID: demo-001" http://localhost:5000/health/live
 - Warning là lỗi (`TreatWarningsAsErrors`). Version package quản lý tập trung ở `Directory.Packages.props`.
 - Chỉ dùng package có giấy phép MIT/Apache/BSD; không FluentAssertions, MediatR.
 - `X-Correlation-ID`: dùng nếu khớp `^[A-Za-z0-9._:-]{1,128}$`, không thì sinh mới; luôn trả lại trên response.
+
+## Cấu hình engine (`VisionEngine`)
+
+`BaseUrl`, `TimeoutSeconds`, `MaxImageBytes`, `MaxConcurrentRequests`, `BusyRetryCount` trong `appsettings.json`; ghi đè bằng biến môi trường (`VisionEngine__BaseUrl`). Cấu hình sai thì ứng dụng không khởi động. Các giá trị phải khớp engine (engine không công bố settings qua API):
+
+- `MaxImageBytes` không lớn hơn `max_image_bytes` của engine.
+- `TimeoutSeconds` lớn hơn `processing_timeout_seconds` của engine (cộng thời gian upload).
+- `MaxConcurrentRequests` bằng `max_concurrent_jobs` của engine.
+
+`/health/ready` gọi `/health/ready` của engine: 200 khi engine sẵn sàng, 503 kèm `code` và `category` khi không.
