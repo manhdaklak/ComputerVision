@@ -170,8 +170,8 @@ Trong `src/MVisionAIPlatform.Api/appsettings.json`; ghi đè bằng biến môi 
 
 | Mục | Ghi chú |
 |---|---|
-| `VisionEngine` | `BaseUrl` (http/https tuyệt đối), `TimeoutSeconds`, `MaxImageBytes`, `MaxConcurrentRequests`, `BusyRetryCount` |
-| `Inspection` | `MaxBatchImages` (20), `MaxBatchBytes` (209715200) |
+| `VisionEngine` | `BaseUrl` (http/https tuyệt đối), `TimeoutSeconds` (1-600), `MaxImageBytes` (1 đến 2 GiB), `MaxConcurrentRequests` (1-64), `BusyRetryCount` (0-10) |
+| `Inspection` | `MaxBatchImages` (20, tối đa 1000), `MaxBatchBytes` (209715200, 1 đến 2 GiB; trần để cộng phần dư multipart không tràn số) |
 | `Cors:AllowedOrigins` | Rỗng thì không bật CORS. Development cho `http://localhost:5173`. Response expose `X-Correlation-ID` |
 | `InspectionProfiles` | Danh sách profile: `Id` (không trùng), `DisplayName`, `PipelineId`, `CountSlot` (mặc định `objects`), `ExpectedCount` (bỏ trống thì không có kết luận OK/NG), `ReturnImageSlots` (tối đa 8), `IncludePolygons`, `Overrides` |
 
@@ -236,6 +236,7 @@ rồi commit `contracts/openapi.json`. Nếu quên, test `Generated_document_mat
 
 ## 8. Hạn chế đã biết và việc hoãn lại
 
+- **Chờ vô hạn ở cổng đồng thời của engine:** `WaitAsync(token)` chỉ dừng khi người dùng huỷ; timeout từng lần thử (`TimeoutSeconds`) chỉ tính từ lúc request được gửi đi, không tính thời gian xếp hàng. Khi tải cao (nhiều request hoặc batch cùng lúc) request có thể chờ lâu mà không bị cắt. Chưa xử lý: cần giới hạn thời gian chờ hoặc hàng đợi có kích thước.
 - Chưa có database: không lưu kết quả, ảnh NG, lịch sử, thống kê. Chưa có job bất đồng bộ, nên batch là một request đồng bộ.
 - Chưa có xác thực giữa Web ↔ C# và C# ↔ engine; chưa có user, phân quyền, quản lý SKU qua giao diện (profile nằm trong `appsettings`).
 - Chưa kiểm tay với engine thật: 413 do Kestrel (TestServer không có giới hạn body của Kestrel), `BUSY`/`TIMEOUT` thật, `TRAY_NOT_FOUND`.

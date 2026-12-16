@@ -9,6 +9,7 @@ public sealed class InspectionOptions
     [Range(1, 1000)]
     public int MaxBatchImages { get; set; } = 20;
 
-    [Range(1, long.MaxValue)]
+    /// <summary>Tối đa 2 GiB để <c>MaxBatchBytes</c> cộng phần dư multipart không tràn số.</summary>
+    [Range(1d, 2_147_483_648d)]
     public long MaxBatchBytes { get; set; } = 209_715_200;
 }

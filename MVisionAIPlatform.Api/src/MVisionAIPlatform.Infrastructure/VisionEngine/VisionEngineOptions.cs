@@ -14,7 +14,8 @@ public sealed class VisionEngineOptions : IValidatableObject
     public int TimeoutSeconds { get; set; } = 40;
 
     /// <summary>Không lớn hơn <c>max_image_bytes</c> của engine.</summary>
-    [Range(1, int.MaxValue)]
+    // Tối đa 2 GiB để giới hạn body (MaxImageBytes cộng phần dư multipart) không tràn số.
+    [Range(1d, 2_147_483_648d)]
     public long MaxImageBytes { get; set; } = 52_428_800;
 
     /// <summary>Bằng <c>max_concurrent_jobs</c> của engine.</summary>
