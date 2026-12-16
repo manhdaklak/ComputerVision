@@ -59,6 +59,12 @@ internal sealed partial class ProfileCheckHostedService(
             LogEngineUnavailable(ex.ApiCode, ex.Message, RetryInterval.TotalSeconds);
             return false;
         }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            // Lỗi không lường trước không được làm dừng host (BackgroundService mặc định StopHost): ghi log và thử lại.
+            LogCheckCrashed(ex, RetryInterval.TotalSeconds);
+            return false;
+        }
     }
 
     [LoggerMessage(EventId = 10, Level = LogLevel.Error, Message = "Inspection profile {ProfileId} is invalid: {Issue}")]
@@ -66,6 +72,9 @@ internal sealed partial class ProfileCheckHostedService(
 
     [LoggerMessage(EventId = 11, Level = LogLevel.Information, Message = "All inspection profiles match the engine pipelines.")]
     private partial void LogProfilesChecked();
+
+    [LoggerMessage(EventId = 13, Level = LogLevel.Error, Message = "Checking inspection profiles failed unexpectedly; retrying in {RetrySeconds} s.")]
+    private partial void LogCheckCrashed(Exception exception, double retrySeconds);
 
     [LoggerMessage(EventId = 12, Level = LogLevel.Warning, Message = "Cannot check inspection profiles against the engine ({Code}: {Reason}); retrying in {RetrySeconds} s.")]
     private partial void LogEngineUnavailable(string code, string reason, double retrySeconds);

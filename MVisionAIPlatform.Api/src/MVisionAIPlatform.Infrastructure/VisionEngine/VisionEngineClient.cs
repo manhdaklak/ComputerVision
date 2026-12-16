@@ -27,6 +27,8 @@ internal sealed partial class VisionEngineClient(
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+        // Trường không-nullable của DTO mà engine gửi null thì là JsonException (thành ENGINE_BAD_RESPONSE), không phải NRE về sau.
+        RespectNullableAnnotations = true,
     };
 
     private readonly VisionEngineOptions _options = options.Value;
@@ -99,6 +101,7 @@ internal sealed partial class VisionEngineClient(
         }
 
         var definition = Deserialize<PipelineDefinitionDto>(response);
+        NoNullItems(definition.Steps, "steps", response.Status);
         return new VisionPipeline(
             definition.Id,
             [.. definition.Steps.Select((step, index) => step.Id ?? index.ToString(System.Globalization.CultureInfo.InvariantCulture))]);
@@ -247,6 +250,16 @@ internal sealed partial class VisionEngineClient(
     private static VisionResult ParseResult(EngineResponse response)
     {
         var dto = Deserialize<ProcessResponseDto>(response);
+        // RespectNullableAnnotations kiểm cả thuộc tính nhưng không kiểm phần tử null trong danh sách.
+        NoNullItems(dto.Steps, "steps", response.Status);
+        NoNullItems(dto.Counts, "counts", response.Status);
+        NoNullItems(dto.Objects, "objects", response.Status);
+        NoNullItems(dto.Images, "images", response.Status);
+        foreach (var o in dto.Objects.Where(o => o.Polygon is not null))
+        {
+            NoNullItems(o.Polygon!, "objects[].polygon", response.Status);
+        }
+
         return new VisionResult(
             dto.RequestId,
             dto.CorrelationId,
@@ -256,6 +269,15 @@ internal sealed partial class VisionEngineClient(
             [.. dto.Counts.Select(c => new VisionCount(c.Slot, c.Label, c.Value, c.Method))],
             [.. dto.Objects.Select(ToObject)],
             [.. dto.Images.Select(i => new VisionImage(i.Slot, i.Width, i.Height, i.MediaType ?? "image/png", i.Data))]);
+    }
+
+    private static void NoNullItems<T>(IReadOnlyList<T?> items, string field, int status)
+        where T : class
+    {
+        if (items.Any(item => item is null))
+        {
+            throw EngineErrorMapper.BadResponse($"Engine returned null inside '{field}'.", status);
+        }
     }
 
     private static VisionObject ToObject(ObjectResultDto o) => new(

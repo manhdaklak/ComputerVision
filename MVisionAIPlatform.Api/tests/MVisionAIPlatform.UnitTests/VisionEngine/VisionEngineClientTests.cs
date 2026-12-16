@@ -273,6 +273,69 @@ public class VisionEngineClientTests
         Assert.Single(handler.Requests);
     }
 
+    [Theory]
+    [InlineData("image")]
+    [InlineData("pipeline")]
+    [InlineData("timing")]
+    [InlineData("counts")]
+    [InlineData("objects")]
+    [InlineData("images")]
+    [InlineData("steps")]
+    [InlineData("request_id")]
+    public async Task Process_treats_null_required_fields_as_bad_response(string field)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(SuccessJson)!.AsObject();
+        node[field] = null;
+        var handler = new FakeEngineHandler().Enqueue(FakeEngineHandler.Json(HttpStatusCode.OK, node.ToJsonString()));
+        var (client, _) = Create(handler);
+
+        var ex = await Fails(Process(client));
+
+        Assert.Equal(ErrorCodes.EngineBadResponse, ex.ApiCode);
+        Assert.Equal(ErrorCategory.Communication, ex.Category);
+    }
+
+    [Theory]
+    [InlineData("""{"id":1,"slot":"o","label":"l","kind":"object","bbox":null,"centroid":{"x":1,"y":1},"area":1}""")]
+    [InlineData("""{"id":1,"slot":"o","label":"l","kind":"object","bbox":{"x":1,"y":1,"width":1,"height":1},"centroid":null,"area":1}""")]
+    [InlineData("""null""")]
+    public async Task Process_treats_null_inside_objects_as_bad_response(string objectJson)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(SuccessJson)!.AsObject();
+        node["objects"] = new System.Text.Json.Nodes.JsonArray(System.Text.Json.Nodes.JsonNode.Parse(objectJson));
+        var handler = new FakeEngineHandler().Enqueue(FakeEngineHandler.Json(HttpStatusCode.OK, node.ToJsonString()));
+        var (client, _) = Create(handler);
+
+        var ex = await Fails(Process(client));
+
+        Assert.Equal(ErrorCodes.EngineBadResponse, ex.ApiCode);
+    }
+
+    [Theory]
+    [InlineData("""{"id":"p","steps":null}""")]
+    [InlineData("""{"id":"p","steps":[null]}""")]
+    [InlineData("""{"id":null,"steps":[]}""")]
+    public async Task GetPipeline_treats_null_required_fields_as_bad_response(string json)
+    {
+        var handler = new FakeEngineHandler().Enqueue(FakeEngineHandler.Json(HttpStatusCode.OK, json));
+        var (client, _) = Create(handler);
+
+        var ex = await Assert.ThrowsAsync<VisionEngineException>(() => client.GetPipelineAsync("p", CancellationToken.None));
+
+        Assert.Equal(ErrorCodes.EngineBadResponse, ex.ApiCode);
+    }
+
+    [Fact]
+    public async Task CheckReady_treats_null_status_as_bad_response()
+    {
+        var handler = new FakeEngineHandler().Enqueue(FakeEngineHandler.Json(HttpStatusCode.OK, """{"status":null,"version":"1"}"""));
+        var (client, _) = Create(handler);
+
+        var ex = await Assert.ThrowsAsync<VisionEngineException>(() => client.CheckReadyAsync(CancellationToken.None));
+
+        Assert.Equal(ErrorCodes.EngineBadResponse, ex.ApiCode);
+    }
+
     [Fact]
     public async Task Busy_is_retried_and_second_attempt_carries_full_image_and_request()
     {
