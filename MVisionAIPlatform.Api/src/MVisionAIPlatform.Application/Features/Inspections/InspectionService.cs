@@ -13,14 +13,15 @@ public sealed class InspectionService(IVisionEngine engine, IInspectionProfilePr
         string fileName,
         string contentType,
         string? correlationId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool returnImages = true)
     {
         var profile = profiles.Find(profileId) ?? throw new ProfileNotFoundException(profileId);
         var started = time.GetTimestamp();
         var request = new VisionRequest(
             profile.PipelineId,
             profile.Overrides,
-            profile.ReturnImageSlots,
+            returnImages ? profile.ReturnImageSlots : [],
             profile.IncludePolygons,
             correlationId,
             profile.Id);
@@ -55,7 +56,7 @@ public sealed class InspectionService(IVisionEngine engine, IInspectionProfilePr
             result.Image,
             result.Counts,
             result.Objects,
-            result.Images,
+            returnImages ? result.Images : [],
             new InspectionTiming(
                 result.Timing.TotalMs, result.Timing.DecodeMs, result.Timing.PipelineMs,
                 time.GetElapsedTime(started).TotalMilliseconds));

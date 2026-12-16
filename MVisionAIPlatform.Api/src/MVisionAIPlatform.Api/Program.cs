@@ -21,10 +21,11 @@ builder.Services.AddOptions<InspectionOptions>()
     .ValidateOnStart();
 builder.Services.AddOptions<CorsSettings>().BindConfiguration(CorsSettings.SectionName);
 
-// Dung lượng multipart tối đa theo cấu hình (ảnh lớn nhất cộng phần dư); từng ảnh vẫn kiểm riêng trong endpoint.
+// Dung lượng multipart tối đa theo cấu hình (lớn nhất giữa một ảnh và một batch, cộng phần dư); từng endpoint tự kiểm giới hạn của mình.
 builder.Services.AddOptions<Microsoft.AspNetCore.Http.Features.FormOptions>()
-    .Configure<IOptions<VisionEngineOptions>>((form, engine) =>
-        form.MultipartBodyLengthLimit = engine.Value.MaxImageBytes + InspectionEndpoints.MultipartOverheadBytes);
+    .Configure<IOptions<VisionEngineOptions>, IOptions<InspectionOptions>>((form, engine, batch) =>
+        form.MultipartBodyLengthLimit = Math.Max(engine.Value.MaxImageBytes, batch.Value.MaxBatchBytes)
+            + UploadRules.MultipartOverheadBytes);
 
 builder.Services.AddCors();
 builder.Services.AddOptions<Microsoft.AspNetCore.Cors.Infrastructure.CorsOptions>()
@@ -58,6 +59,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapHealthEndpoints();
 app.MapInspectionEndpoints();
+app.MapBatchEndpoints();
 
 app.Run();
 

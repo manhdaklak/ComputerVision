@@ -11,6 +11,7 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<InspectionService>();
+        services.AddScoped<BatchInspectionService>();
         services.AddScoped<InspectionProfileChecker>();
         return services;
     }

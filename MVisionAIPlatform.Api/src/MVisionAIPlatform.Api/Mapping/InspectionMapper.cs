@@ -1,4 +1,6 @@
+using MVisionAIPlatform.Api.ErrorHandling;
 using MVisionAIPlatform.ApiModels.Inspections;
+using MVisionAIPlatform.Application.Exceptions;
 using MVisionAIPlatform.Application.Features.Inspections;
 using MVisionAIPlatform.Domain.Inspections;
 
@@ -47,4 +49,23 @@ public static class InspectionMapper
 
     public static InspectionProfileResponse ToResponse(InspectionProfile p) =>
         new(p.Id, p.DisplayName, p.ExpectedCount);
+
+    public static BatchInspectionResponse ToResponse(BatchInspectionResult r, string requestId) => new(
+        r.CorrelationId,
+        r.ProfileId,
+        new BatchSummaryResponse(r.Summary.Total, r.Summary.Ok, r.Summary.Ng, r.Summary.Retake, r.Summary.Failed),
+        [.. r.Items.Select(i => new BatchItemResponse(
+            i.Index,
+            i.FileName,
+            i.Result is null ? null : ToResponse(i.Result, requestId),
+            i.Problem is null ? null : ToProblemResponse(i.Problem)))]);
+
+    public static BatchItemProblem ToProblem(InspectionException ex) =>
+        new(ex.ApiCode, ex.Category, Retryable: false, ex.Message);
+
+    private static BatchProblemResponse ToProblemResponse(BatchItemProblem p) => new(
+        p.Code,
+        p.Category.ToString().ToLowerInvariant(),
+        p.Retryable,
+        p.Title ?? ApiError.FromCode(p.Code, p.Category, p.Retryable).Detail);
 }

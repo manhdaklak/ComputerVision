@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 using MVisionAIPlatform.Api.Mapping;
 using MVisionAIPlatform.Api.Middleware;
@@ -13,13 +12,6 @@ namespace MVisionAIPlatform.Api.Endpoints;
 
 public static class InspectionEndpoints
 {
-    /// <summary>Phần dư cho phần multipart ngoài ảnh (tên field, boundary, profileId).</summary>
-    public const long MultipartOverheadBytes = 1024 * 1024;
-
-    private static readonly string[] AcceptedFormats = ["JPEG", "PNG", "BMP", "TIFF"];
-    private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff" };
-    private static readonly HashSet<string> ContentTypes = new(StringComparer.OrdinalIgnoreCase) { "image/jpeg", "image/png", "image/bmp", "image/tiff" };
-
     public static IEndpointRouteBuilder MapInspectionEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api/v1");
@@ -32,7 +24,7 @@ public static class InspectionEndpoints
                 engine.Value.MaxImageBytes,
                 inspection.Value.MaxBatchImages,
                 inspection.Value.MaxBatchBytes,
-                AcceptedFormats));
+                UploadRules.AcceptedFormats));
 
         // Không dùng IFormFile làm tham số nên không kích hoạt kiểm antiforgery của minimal API. DisableAntiforgery
         // ghi rõ ý định: API không có cookie xác thực và chỉ cho phép origin trong Cors:AllowedOrigins, nên không có CSRF để chặn.
@@ -49,20 +41,16 @@ public static class InspectionEndpoints
         CancellationToken cancellationToken)
     {
         var maxImageBytes = engineOptions.Value.MaxImageBytes;
-        var bodyLimit = maxImageBytes + MultipartOverheadBytes;
+        var bodyLimit = maxImageBytes + UploadRules.MultipartOverheadBytes;
+        Func<InspectionException> tooLarge = () => InspectionException.ImageTooLarge($"The request is larger than {bodyLimit} bytes.");
 
         if (context.Request.ContentLength > bodyLimit)
         {
-            throw InspectionException.ImageTooLarge($"The request is larger than {bodyLimit} bytes.");
+            throw tooLarge();
         }
 
-        var sizeFeature = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
-        if (sizeFeature is { IsReadOnly: false })
-        {
-            sizeFeature.MaxRequestBodySize = bodyLimit;
-        }
-
-        var form = await ReadFormAsync(context.Request, bodyLimit, cancellationToken);
+        UploadRules.LimitBody(context, bodyLimit);
+        var form = await UploadRules.ReadFormAsync(context.Request, tooLarge, cancellationToken);
 
         var profileId = form["profileId"].ToString();
         if (string.IsNullOrWhiteSpace(profileId))
@@ -77,52 +65,16 @@ public static class InspectionEndpoints
         }
 
         var file = files[0];
-        var fileName = Path.GetFileName(file.FileName);
-        var contentType = file.ContentType.Split(';')[0].Trim();
-        if (file.Length == 0)
+        if (UploadRules.Validate(file, maxImageBytes) is { } invalid)
         {
-            throw InspectionException.RequestInvalid("The image is empty.");
+            throw invalid;
         }
 
-        if (!Extensions.Contains(Path.GetExtension(fileName)) || !ContentTypes.Contains(contentType))
-        {
-            throw InspectionException.RequestInvalid("Unsupported image format. Accepted: JPEG, PNG, BMP, TIFF.");
-        }
-
-        if (file.Length > maxImageBytes)
-        {
-            throw InspectionException.ImageTooLarge($"The image is larger than {maxImageBytes} bytes.");
-        }
-
+        var fileName = UploadRules.FileNameOf(file);
+        var contentType = UploadRules.ContentTypeOf(file);
         var correlationId = context.Items[CorrelationIdMiddleware.ItemKey] as string;
         await using var stream = file.OpenReadStream();
         var result = await service.InspectAsync(profileId, stream, fileName, contentType, correlationId, cancellationToken);
         return Results.Ok(InspectionMapper.ToResponse(result, context.TraceIdentifier));
-    }
-
-    private static async Task<IFormCollection> ReadFormAsync(HttpRequest request, long bodyLimit, CancellationToken cancellationToken)
-    {
-        if (!request.HasFormContentType)
-        {
-            throw InspectionException.RequestInvalid("Content-Type must be multipart/form-data.");
-        }
-
-        try
-        {
-            return await request.ReadFormAsync(cancellationToken);
-        }
-        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
-        {
-            throw InspectionException.ImageTooLarge($"The request is larger than {bodyLimit} bytes.");
-        }
-        catch (InvalidDataException ex) when (ex.Message.Contains("limit", StringComparison.OrdinalIgnoreCase))
-        {
-            throw InspectionException.ImageTooLarge($"The request is larger than {bodyLimit} bytes.");
-        }
-        catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException or IOException
-            && !cancellationToken.IsCancellationRequested)
-        {
-            throw InspectionException.RequestInvalid("The multipart body is malformed.");
-        }
     }
 }

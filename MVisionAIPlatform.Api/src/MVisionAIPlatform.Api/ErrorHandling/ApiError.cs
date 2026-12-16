@@ -18,6 +18,7 @@ public sealed record ApiError(
         [ErrorCodes.RequestInvalid] = StatusCodes.Status400BadRequest,
         [ErrorCodes.ProfileNotFound] = StatusCodes.Status404NotFound,
         [ErrorCodes.ImageTooLarge] = StatusCodes.Status413PayloadTooLarge,
+        [ErrorCodes.BatchTooLarge] = StatusCodes.Status413PayloadTooLarge,
         ["IMAGE_INVALID"] = StatusCodes.Status422UnprocessableEntity,
         [ErrorCodes.ProfileMisconfigured] = StatusCodes.Status500InternalServerError,
         [ErrorCodes.InternalError] = StatusCodes.Status500InternalServerError,
@@ -33,6 +34,7 @@ public sealed record ApiError(
     {
         ["IMAGE_INVALID"] = "The image could not be decoded.",
         [ErrorCodes.ImageTooLarge] = "The image is too large.",
+        [ErrorCodes.BatchTooLarge] = "The batch is too large.",
         [ErrorCodes.ProfileMisconfigured] = "The inspection profile is misconfigured. Contact the administrator.",
         [ErrorCodes.EngineProcessingFailed] = "The vision engine failed to process the image.",
         [ErrorCodes.EngineUnavailable] = "The vision engine is busy or unavailable. Try again shortly.",

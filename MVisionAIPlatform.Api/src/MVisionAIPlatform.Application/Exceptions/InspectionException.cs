@@ -22,6 +22,9 @@ public sealed class InspectionException : Exception
     public static InspectionException ImageTooLarge(string message) =>
         new(ErrorCodes.ImageTooLarge, ErrorCategory.Validation, message);
 
+    public static InspectionException BatchTooLarge(string message) =>
+        new(ErrorCodes.BatchTooLarge, ErrorCategory.Validation, message);
+
     /// <summary>Thông điệp chỉ để ghi log: có thể chứa tên slot, id bước.</summary>
     public static InspectionException ProfileMisconfigured(string message) =>
         new(ErrorCodes.ProfileMisconfigured, ErrorCategory.Configuration, message);
