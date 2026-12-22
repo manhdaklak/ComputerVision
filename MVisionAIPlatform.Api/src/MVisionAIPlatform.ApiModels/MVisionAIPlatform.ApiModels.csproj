@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\MVisionAIPlatform.Shared\MVisionAIPlatform.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,225 @@
+{
+  "dataset": "data\\web-parts",
+  "images": 7,
+  "iou_threshold": 0.5,
+  "pipelines": [
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {},
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 116.8571,
+        "bias": 116.8571,
+        "exact_accuracy": 0.0,
+        "mape": 30.9679,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 370.505,
+        "p50_ms": 286.244,
+        "p95_ms": 839.252,
+        "max_ms": 932.779
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 839.252,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 61,
+          "error_code": null,
+          "total_ms": 278.081,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 75,
+          "error_code": null,
+          "total_ms": 286.244,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 72,
+          "error_code": null,
+          "total_ms": 325.779,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 13,
+          "error_code": null,
+          "total_ms": 52.228,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 22,
+          "error_code": null,
+          "total_ms": 97.399,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 228,
+          "error_code": null,
+          "total_ms": 621.022,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 381,
+          "error_code": null,
+          "total_ms": 932.779,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-loose",
+      "pipeline_version": 1,
+      "overrides": {},
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 1.1429,
+        "bias": -0.2857,
+        "exact_accuracy": 0.5714,
+        "mape": 0.55,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 48.685,
+        "p50_ms": 49.362,
+        "p95_ms": 69.441,
+        "max_ms": 72.248
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.5714,
+        "p95_ms": 69.441,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": true
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 49.362,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 10,
+          "error_code": null,
+          "total_ms": 40.28,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 3,
+          "error_code": null,
+          "total_ms": 52.493,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 29.705,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 2,
+          "error_code": null,
+          "total_ms": 33.811,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 3,
+          "error_code": null,
+          "total_ms": 72.248,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 6,
+          "error_code": null,
+          "total_ms": 62.893,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    }
+  ]
+}

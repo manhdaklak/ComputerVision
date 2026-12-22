@@ -1,0 +1,297 @@
+{
+  "dataset": "data\\web-parts",
+  "images": 7,
+  "iou_threshold": 0.5,
+  "pipelines": [
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {},
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 116.8571,
+        "bias": 116.8571,
+        "exact_accuracy": 0.0,
+        "mape": 30.9679,
+        "coverage": 1.0
+      },
+      "detection": {
+        "iou_threshold": 0.5,
+        "true_positives": 8,
+        "false_positives": 844,
+        "false_negatives": 26,
+        "precision": 0.0094,
+        "recall": 0.2353,
+        "f1": 0.0181
+      },
+      "pockets": null,
+      "latency": {
+        "mean_ms": 415.479,
+        "p50_ms": 269.848,
+        "p95_ms": 956.605,
+        "max_ms": 985.933
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 956.605,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 61,
+          "error_code": null,
+          "total_ms": 216.597,
+          "matches": {
+            "true_positives": 0,
+            "false_positives": 61,
+            "false_negatives": 1
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 75,
+          "error_code": null,
+          "total_ms": 269.848,
+          "matches": {
+            "true_positives": 3,
+            "false_positives": 72,
+            "false_negatives": 7
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 72,
+          "error_code": null,
+          "total_ms": 373.385,
+          "matches": {
+            "true_positives": 0,
+            "false_positives": 72,
+            "false_negatives": 3
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 13,
+          "error_code": null,
+          "total_ms": 51.95,
+          "matches": {
+            "true_positives": 1,
+            "false_positives": 12,
+            "false_negatives": 3
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 22,
+          "error_code": null,
+          "total_ms": 122.466,
+          "matches": {
+            "true_positives": 2,
+            "false_positives": 20,
+            "false_negatives": 3
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 228,
+          "error_code": null,
+          "total_ms": 888.174,
+          "matches": {
+            "true_positives": 0,
+            "false_positives": 228,
+            "false_negatives": 3
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 381,
+          "error_code": null,
+          "total_ms": 985.933,
+          "matches": {
+            "true_positives": 2,
+            "false_positives": 379,
+            "false_negatives": 6
+          },
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-loose",
+      "pipeline_version": 1,
+      "overrides": {},
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 1.1429,
+        "bias": -0.2857,
+        "exact_accuracy": 0.5714,
+        "mape": 0.55,
+        "coverage": 1.0
+      },
+      "detection": {
+        "iou_threshold": 0.5,
+        "true_positives": 21,
+        "false_positives": 11,
+        "false_negatives": 13,
+        "precision": 0.6562,
+        "recall": 0.6176,
+        "f1": 0.6364
+      },
+      "pockets": null,
+      "latency": {
+        "mean_ms": 55.154,
+        "p50_ms": 58.247,
+        "p95_ms": 70.487,
+        "max_ms": 71.899
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.5714,
+        "p95_ms": 70.487,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": true
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 58.247,
+          "matches": {
+            "true_positives": 0,
+            "false_positives": 4,
+            "false_negatives": 1
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 10,
+          "error_code": null,
+          "total_ms": 61.95,
+          "matches": {
+            "true_positives": 10,
+            "false_positives": 0,
+            "false_negatives": 0
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 3,
+          "error_code": null,
+          "total_ms": 53.505,
+          "matches": {
+            "true_positives": 1,
+            "false_positives": 2,
+            "false_negatives": 2
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 21.806,
+          "matches": {
+            "true_positives": 2,
+            "false_positives": 2,
+            "false_negatives": 2
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 2,
+          "error_code": null,
+          "total_ms": 51.48,
+          "matches": {
+            "true_positives": 1,
+            "false_positives": 1,
+            "false_negatives": 4
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 3,
+          "error_code": null,
+          "total_ms": 71.899,
+          "matches": {
+            "true_positives": 3,
+            "false_positives": 0,
+            "false_negatives": 0
+          },
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 6,
+          "error_code": null,
+          "total_ms": 67.192,
+          "matches": {
+            "true_positives": 4,
+            "false_positives": 2,
+            "false_negatives": 4
+          },
+          "pockets_wrong": null
+        }
+      ]
+    }
+  ]
+}
