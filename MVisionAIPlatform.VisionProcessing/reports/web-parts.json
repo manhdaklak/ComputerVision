@@ -1,0 +1,2887 @@
+{
+  "dataset": "data\\web-parts",
+  "images": 7,
+  "iou_threshold": 0.5,
+  "pipelines": [
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 8,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 116.8571,
+        "bias": 116.8571,
+        "exact_accuracy": 0.0,
+        "mape": 30.9679,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 370.36,
+        "p50_ms": 223.841,
+        "p95_ms": 862.548,
+        "max_ms": 886.012
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 862.548,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 61,
+          "error_code": null,
+          "total_ms": 171.473,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 75,
+          "error_code": null,
+          "total_ms": 223.841,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 72,
+          "error_code": null,
+          "total_ms": 307.92,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 13,
+          "error_code": null,
+          "total_ms": 45.14,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 22,
+          "error_code": null,
+          "total_ms": 150.333,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 228,
+          "error_code": null,
+          "total_ms": 807.799,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 381,
+          "error_code": null,
+          "total_ms": 886.012,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 8,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 17.7143,
+        "bias": 17.1429,
+        "exact_accuracy": 0.1429,
+        "mape": 5.9119,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 195.861,
+        "p50_ms": 172.34,
+        "p95_ms": 370.91,
+        "max_ms": 404.253
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.1429,
+        "p95_ms": 370.91,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 17,
+          "error_code": null,
+          "total_ms": 143.795,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 28,
+          "error_code": null,
+          "total_ms": 172.34,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 27,
+          "error_code": null,
+          "total_ms": 254.818,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 2,
+          "error_code": null,
+          "total_ms": 32.296,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 70.418,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 37,
+          "error_code": null,
+          "total_ms": 404.253,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 38,
+          "error_code": null,
+          "total_ms": 293.109,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 40,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 94.2857,
+        "bias": 94.2857,
+        "exact_accuracy": 0.0,
+        "mape": 24.7476,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 299.094,
+        "p50_ms": 211.258,
+        "p95_ms": 640.868,
+        "max_ms": 667.69
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 640.868,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 52,
+          "error_code": null,
+          "total_ms": 196.527,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 70,
+          "error_code": null,
+          "total_ms": 211.258,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 68,
+          "error_code": null,
+          "total_ms": 303.713,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 13,
+          "error_code": null,
+          "total_ms": 48.037,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 22,
+          "error_code": null,
+          "total_ms": 88.151,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 155,
+          "error_code": null,
+          "total_ms": 578.284,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 314,
+          "error_code": null,
+          "total_ms": 667.69,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 40,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 18.5714,
+        "bias": 18.0,
+        "exact_accuracy": 0.1429,
+        "mape": 6.0226,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 208.375,
+        "p50_ms": 194.226,
+        "p95_ms": 394.146,
+        "max_ms": 418.934
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.1429,
+        "p95_ms": 394.146,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 17,
+          "error_code": null,
+          "total_ms": 176.249,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 27,
+          "error_code": null,
+          "total_ms": 194.226,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 27,
+          "error_code": null,
+          "total_ms": 236.452,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 2,
+          "error_code": null,
+          "total_ms": 23.431,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 73.024,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 37,
+          "error_code": null,
+          "total_ms": 418.934,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 45,
+          "error_code": null,
+          "total_ms": 336.307,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 120,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 81.8571,
+        "bias": 81.8571,
+        "exact_accuracy": 0.0,
+        "mape": 21.1738,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 336.749,
+        "p50_ms": 273.186,
+        "p95_ms": 711.189,
+        "max_ms": 748.466
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 711.189,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 43,
+          "error_code": null,
+          "total_ms": 240.821,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 54,
+          "error_code": null,
+          "total_ms": 273.186,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 59,
+          "error_code": null,
+          "total_ms": 326.017,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 13,
+          "error_code": null,
+          "total_ms": 40.29,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 22,
+          "error_code": null,
+          "total_ms": 104.253,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 132,
+          "error_code": null,
+          "total_ms": 624.208,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 284,
+          "error_code": null,
+          "total_ms": 748.466,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 120,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 12.5714,
+        "bias": 12.0,
+        "exact_accuracy": 0.1429,
+        "mape": 4.3321,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 221.422,
+        "p50_ms": 209.639,
+        "p95_ms": 409.346,
+        "max_ms": 479.247
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.1429,
+        "p95_ms": 409.346,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 13,
+          "error_code": null,
+          "total_ms": 209.639,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 17,
+          "error_code": null,
+          "total_ms": 185.289,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 22,
+          "error_code": null,
+          "total_ms": 246.244,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 2,
+          "error_code": null,
+          "total_ms": 45.006,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 152.098,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 26,
+          "error_code": null,
+          "total_ms": 479.247,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 33,
+          "error_code": null,
+          "total_ms": 232.433,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 8,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 24.8571,
+        "bias": 24.5714,
+        "exact_accuracy": 0.0,
+        "mape": 7.056,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 641.49,
+        "p50_ms": 560.01,
+        "p95_ms": 1386.816,
+        "max_ms": 1523.672
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 1386.816,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 10,
+          "error_code": null,
+          "total_ms": 457.843,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 19,
+          "error_code": null,
+          "total_ms": 560.01,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 24,
+          "error_code": null,
+          "total_ms": 614.125,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 74.66,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 192.632,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 77,
+          "error_code": null,
+          "total_ms": 1523.672,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 67,
+          "error_code": null,
+          "total_ms": 1067.486,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 8,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 2.1429,
+        "bias": -0.1429,
+        "exact_accuracy": 0.0,
+        "mape": 0.7536,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 550.189,
+        "p50_ms": 483.332,
+        "p95_ms": 1027.181,
+        "max_ms": 1155.315
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 1027.181,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 460.84,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 483.332,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 728.201,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 99.952,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 3,
+          "error_code": null,
+          "total_ms": 249.339,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 1155.315,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 7,
+          "error_code": null,
+          "total_ms": 674.345,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 40,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 21.8571,
+        "bias": 21.5714,
+        "exact_accuracy": 0.0,
+        "mape": 6.3643,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 560.824,
+        "p50_ms": 516.333,
+        "p95_ms": 1069.067,
+        "max_ms": 1204.046
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 1069.067,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 10,
+          "error_code": null,
+          "total_ms": 463.691,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 16,
+          "error_code": null,
+          "total_ms": 516.333,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 19,
+          "error_code": null,
+          "total_ms": 754.115,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 124.493,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 207.781,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 71,
+          "error_code": null,
+          "total_ms": 1204.046,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 60,
+          "error_code": null,
+          "total_ms": 655.307,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 40,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 2.2857,
+        "bias": 0.0,
+        "exact_accuracy": 0.0,
+        "mape": 0.8012,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 545.778,
+        "p50_ms": 388.436,
+        "p95_ms": 1237.395,
+        "max_ms": 1404.577
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 1237.395,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 382.907,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 388.436,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 6,
+          "error_code": null,
+          "total_ms": 552.146,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 76.751,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 3,
+          "error_code": null,
+          "total_ms": 168.328,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 1404.577,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 7,
+          "error_code": null,
+          "total_ms": 847.304,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 120,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 20.1429,
+        "bias": 19.8571,
+        "exact_accuracy": 0.1429,
+        "mape": 5.8345,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 555.774,
+        "p50_ms": 528.752,
+        "p95_ms": 1060.113,
+        "max_ms": 1222.506
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.1429,
+        "p95_ms": 1060.113,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 10,
+          "error_code": null,
+          "total_ms": 523.741,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 16,
+          "error_code": null,
+          "total_ms": 528.752,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 16,
+          "error_code": null,
+          "total_ms": 681.196,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 72.784,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 191.692,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 64,
+          "error_code": null,
+          "total_ms": 1222.506,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 59,
+          "error_code": null,
+          "total_ms": 669.747,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "bright"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 120,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 2.7143,
+        "bias": 0.1429,
+        "exact_accuracy": 0.1429,
+        "mape": 0.9262,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 551.058,
+        "p50_ms": 495.622,
+        "p95_ms": 1004.407,
+        "max_ms": 1078.461
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.1429,
+        "p95_ms": 1004.407,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 495.622,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 5,
+          "error_code": null,
+          "total_ms": 491.178,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 6,
+          "error_code": null,
+          "total_ms": 651.622,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 105.346,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 3,
+          "error_code": null,
+          "total_ms": 203.562,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 7,
+          "error_code": null,
+          "total_ms": 1078.461,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 6,
+          "error_code": null,
+          "total_ms": 831.616,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 8,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 42.1429,
+        "bias": 42.1429,
+        "exact_accuracy": 0.0,
+        "mape": 12.2464,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 686.708,
+        "p50_ms": 648.907,
+        "p95_ms": 1287.791,
+        "max_ms": 1479.947
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 1287.791,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 21,
+          "error_code": null,
+          "total_ms": 609.98,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 56,
+          "error_code": null,
+          "total_ms": 648.907,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 34,
+          "error_code": null,
+          "total_ms": 839.427,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 11,
+          "error_code": null,
+          "total_ms": 147.077,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 10,
+          "error_code": null,
+          "total_ms": 300.668,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 122,
+          "error_code": null,
+          "total_ms": 1479.947,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 75,
+          "error_code": null,
+          "total_ms": 780.949,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 8,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 7.2857,
+        "bias": 6.7143,
+        "exact_accuracy": 0.0,
+        "mape": 2.531,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 756.928,
+        "p50_ms": 595.473,
+        "p95_ms": 1519.153,
+        "max_ms": 1676.94
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 1519.153,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 11,
+          "error_code": null,
+          "total_ms": 554.417,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 24,
+          "error_code": null,
+          "total_ms": 638.343,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 11,
+          "error_code": null,
+          "total_ms": 1150.982,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 8,
+          "error_code": null,
+          "total_ms": 227.38,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 3,
+          "error_code": null,
+          "total_ms": 454.959,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 6,
+          "error_code": null,
+          "total_ms": 1676.94,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 18,
+          "error_code": null,
+          "total_ms": 595.473,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 40,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 35.0,
+        "bias": 35.0,
+        "exact_accuracy": 0.0,
+        "mape": 10.094,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 526.551,
+        "p50_ms": 485.461,
+        "p95_ms": 1059.977,
+        "max_ms": 1121.35
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 1059.977,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 20,
+          "error_code": null,
+          "total_ms": 409.417,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 54,
+          "error_code": null,
+          "total_ms": 485.461,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 30,
+          "error_code": null,
+          "total_ms": 537.267,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 11,
+          "error_code": null,
+          "total_ms": 71.247,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 9,
+          "error_code": null,
+          "total_ms": 144.344,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 88,
+          "error_code": null,
+          "total_ms": 1121.35,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 67,
+          "error_code": null,
+          "total_ms": 916.773,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 40,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 8.7143,
+        "bias": 8.1429,
+        "exact_accuracy": 0.0,
+        "mape": 3.0143,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 583.315,
+        "p50_ms": 608.818,
+        "p95_ms": 1082.195,
+        "max_ms": 1114.763
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 1082.195,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 11,
+          "error_code": null,
+          "total_ms": 504.725,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 22,
+          "error_code": null,
+          "total_ms": 608.818,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 12,
+          "error_code": null,
+          "total_ms": 618.554,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 8,
+          "error_code": null,
+          "total_ms": 89.452,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 3,
+          "error_code": null,
+          "total_ms": 140.693,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 15,
+          "error_code": null,
+          "total_ms": 1114.763,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 20,
+          "error_code": null,
+          "total_ms": 1006.202,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 120,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 31.5714,
+        "bias": 31.5714,
+        "exact_accuracy": 0.0,
+        "mape": 9.144,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 681.033,
+        "p50_ms": 547.419,
+        "p95_ms": 1616.443,
+        "max_ms": 1802.114
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 1616.443,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 18,
+          "error_code": null,
+          "total_ms": 458.265,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 52,
+          "error_code": null,
+          "total_ms": 547.419,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 30,
+          "error_code": null,
+          "total_ms": 560.324,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 11,
+          "error_code": null,
+          "total_ms": 63.923,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 8,
+          "error_code": null,
+          "total_ms": 151.977,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 79,
+          "error_code": null,
+          "total_ms": 1183.21,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 57,
+          "error_code": null,
+          "total_ms": 1802.114,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": false
+        },
+        "count": {
+          "min_distance": 120,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 7.1429,
+        "bias": 6.8571,
+        "exact_accuracy": 0.0,
+        "mape": 2.7548,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 774.453,
+        "p50_ms": 818.812,
+        "p95_ms": 1545.627,
+        "max_ms": 1821.482
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 1545.627,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 11,
+          "error_code": null,
+          "total_ms": 901.964,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 20,
+          "error_code": null,
+          "total_ms": 722.677,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 12,
+          "error_code": null,
+          "total_ms": 818.812,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 8,
+          "error_code": null,
+          "total_ms": 88.738,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 4,
+          "error_code": null,
+          "total_ms": 242.786,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 13,
+          "error_code": null,
+          "total_ms": 1821.482,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 14,
+          "error_code": null,
+          "total_ms": 824.711,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 8,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 88.5714,
+        "bias": 88.5714,
+        "exact_accuracy": 0.0,
+        "mape": 25.3214,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 429.815,
+        "p50_ms": 274.549,
+        "p95_ms": 970.936,
+        "max_ms": 1025.981
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 970.936,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 61,
+          "error_code": null,
+          "total_ms": 274.549,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 57,
+          "error_code": null,
+          "total_ms": 376.883,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 60,
+          "error_code": null,
+          "total_ms": 254.817,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 31,
+          "error_code": null,
+          "total_ms": 99.501,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 14,
+          "error_code": null,
+          "total_ms": 134.48,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 159,
+          "error_code": null,
+          "total_ms": 842.497,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 272,
+          "error_code": null,
+          "total_ms": 1025.981,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 8,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 20.5714,
+        "bias": 20.5714,
+        "exact_accuracy": 0.0,
+        "mape": 6.5226,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 280.627,
+        "p50_ms": 312.535,
+        "p95_ms": 457.988,
+        "max_ms": 476.409
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 457.988,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 14,
+          "error_code": null,
+          "total_ms": 312.535,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 32,
+          "error_code": null,
+          "total_ms": 415.006,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 23,
+          "error_code": null,
+          "total_ms": 264.116,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 14,
+          "error_code": null,
+          "total_ms": 74.471,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 10,
+          "error_code": null,
+          "total_ms": 93.367,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 56,
+          "error_code": null,
+          "total_ms": 476.409,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 29,
+          "error_code": null,
+          "total_ms": 328.486,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 40,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 77.1429,
+        "bias": 77.1429,
+        "exact_accuracy": 0.0,
+        "mape": 21.6345,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 354.959,
+        "p50_ms": 254.369,
+        "p95_ms": 750.673,
+        "max_ms": 778.412
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 750.673,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 51,
+          "error_code": null,
+          "total_ms": 254.369,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 56,
+          "error_code": null,
+          "total_ms": 334.412,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 60,
+          "error_code": null,
+          "total_ms": 238.483,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 26,
+          "error_code": null,
+          "total_ms": 85.085,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 14,
+          "error_code": null,
+          "total_ms": 108.002,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 128,
+          "error_code": null,
+          "total_ms": 685.947,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 239,
+          "error_code": null,
+          "total_ms": 778.412,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 40,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 19.4286,
+        "bias": 19.4286,
+        "exact_accuracy": 0.0,
+        "mape": 6.0167,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 302.945,
+        "p50_ms": 257.842,
+        "p95_ms": 568.873,
+        "max_ms": 589.413
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 568.873,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 13,
+          "error_code": null,
+          "total_ms": 257.842,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 32,
+          "error_code": null,
+          "total_ms": 388.408,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 23,
+          "error_code": null,
+          "total_ms": 206.219,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 14,
+          "error_code": null,
+          "total_ms": 69.691,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 10,
+          "error_code": null,
+          "total_ms": 88.099,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 48,
+          "error_code": null,
+          "total_ms": 589.413,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 30,
+          "error_code": null,
+          "total_ms": 520.946,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 120,
+          "min_area": 100
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 63.1429,
+        "bias": 63.1429,
+        "exact_accuracy": 0.0,
+        "mape": 17.2905,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 441.327,
+        "p50_ms": 479.624,
+        "p95_ms": 663.619,
+        "max_ms": 666.306
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 663.619,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 41,
+          "error_code": null,
+          "total_ms": 479.624,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 47,
+          "error_code": null,
+          "total_ms": 657.35,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 51,
+          "error_code": null,
+          "total_ms": 420.043,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 23,
+          "error_code": null,
+          "total_ms": 101.27,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 10,
+          "error_code": null,
+          "total_ms": 130.54,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 94,
+          "error_code": null,
+          "total_ms": 666.306,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 210,
+          "error_code": null,
+          "total_ms": 634.157,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    },
+    {
+      "pipeline_id": "count-parts",
+      "pipeline_version": 1,
+      "overrides": {
+        "flatten": {
+          "objects": "dark"
+        },
+        "threshold": {
+          "invert": true
+        },
+        "count": {
+          "min_distance": 120,
+          "min_area": 2000
+        }
+      },
+      "slot": "objects",
+      "images": 7,
+      "failed": 0,
+      "count": {
+        "images": 7,
+        "mae": 9.7143,
+        "bias": 9.7143,
+        "exact_accuracy": 0.0,
+        "mape": 2.8226,
+        "coverage": 1.0
+      },
+      "detection": null,
+      "pockets": null,
+      "latency": {
+        "mean_ms": 245.22,
+        "p50_ms": 221.203,
+        "p95_ms": 464.086,
+        "max_ms": 517.894
+      },
+      "acceptance": {
+        "criteria": {
+          "min_images": 7,
+          "min_exact": 0.995,
+          "max_reject": 0.01,
+          "max_p95_ms": 300.0
+        },
+        "images": 7,
+        "rejected": 0,
+        "reject_rate": 0.0,
+        "exact_rate": 0.0,
+        "p95_ms": 464.086,
+        "checks": {
+          "images": true,
+          "exact": false,
+          "reject": true,
+          "latency": false
+        },
+        "passed": false
+      },
+      "per_image": [
+        {
+          "file": "part_02.jpg",
+          "true_count": 1,
+          "predicted_count": 6,
+          "error_code": null,
+          "total_ms": 177.788,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_03.jpg",
+          "true_count": 10,
+          "predicted_count": 26,
+          "error_code": null,
+          "total_ms": 301.482,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_04.jpg",
+          "true_count": 3,
+          "predicted_count": 15,
+          "error_code": null,
+          "total_ms": 221.203,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_05.jpg",
+          "true_count": 4,
+          "predicted_count": 10,
+          "error_code": null,
+          "total_ms": 76.629,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_06.jpg",
+          "true_count": 5,
+          "predicted_count": 6,
+          "error_code": null,
+          "total_ms": 83.012,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_10.jpg",
+          "true_count": 3,
+          "predicted_count": 22,
+          "error_code": null,
+          "total_ms": 517.894,
+          "matches": null,
+          "pockets_wrong": null
+        },
+        {
+          "file": "part_12.jpg",
+          "true_count": 8,
+          "predicted_count": 17,
+          "error_code": null,
+          "total_ms": 338.534,
+          "matches": null,
+          "pockets_wrong": null
+        }
+      ]
+    }
+  ]
+}
